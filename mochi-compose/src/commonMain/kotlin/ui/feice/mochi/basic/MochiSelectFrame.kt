@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.orSnapIfReduced
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurTransitions
@@ -66,7 +67,7 @@ public fun MochiSelectFrame(
     content: @Composable () -> Unit,
 ) {
     // 选中时带回弹弹起来（和卡片弹出同一种手感），没选中的收小一点；状态仅在图层和绘制阶段读取，避免包裹的预览每帧重组
-    val selState = animateFloatAsState(if (selected) 1f else 0f, MochiMotionTokens.Bounce, label = "selectFrame")
+    val selState = animateFloatAsState(if (selected) 1f else 0f, MochiMotionTokens.Bounce.orSnapIfReduced(), label = "selectFrame")
     val cs = MochiTheme.colorScheme
     val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
     val inset = MochiSelectFrameDefaults.Gap

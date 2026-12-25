@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.orSnapIfReduced
 import ui.feice.mochi.basic.parts.mochiPointerInput
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.GlassSurface
@@ -100,7 +101,7 @@ public fun MochiSearchBar(
     var focused by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val requester = remember { FocusRequester() }
-    val pState = animateFloatAsState(if (focused) 1f else 0f, MochiMotionTokens.Control, label = "cancel")
+    val pState = animateFloatAsState(if (focused) 1f else 0f, MochiMotionTokens.Control.orSnapIfReduced(), label = "cancel")
     // 取消按钮的透明度单独走短时长，不跟宽度的弹簧拖（编排规则：透明度独立且短）
     val cancelAlphaState = animateFloatAsState(
         if (focused) 1f else 0f,

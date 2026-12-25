@@ -34,6 +34,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.rememberMotionScope
 import ui.feice.mochi.basic.parts.drawG2Capsule
 import ui.feice.mochi.basic.parts.mochiPointerInput
 import ui.feice.mochi.shape.G2PathCache
@@ -130,7 +131,7 @@ private fun PageControlImpl(
     val tapSelect by rememberUpdatedState(onTapSelect)
     val scrubSelect by rememberUpdatedState(onScrubSelect)
     val scrub = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberMotionScope()
     val selectedPage by remember(position, pageCount) {
         derivedStateOf { position().takeUnless(Float::isNaN)?.roundToInt()?.coerceIn(0, pageCount - 1) ?: 0 }
     }

@@ -62,7 +62,9 @@ import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.shape.G2RectClipShape
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.utils.MochiHaptics
+import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.smoothstep
+import ui.feice.mochi.utils.stringResource
 
 /** 横向滑动接手的横纵位移比阈值，避免斜滑滚列表误触卡片移除。 */
 internal const val CardStackHorizontalAngleRatio: Float = 1.35f
@@ -123,6 +125,7 @@ internal fun CardStackItemSurface(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val currentHaptics by rememberUpdatedState(haptics)
+    val removeLabel = stringResource(MochiString.Remove)
     val currentExpanded by rememberUpdatedState(expanded)
     val currentEnabled by rememberUpdatedState(enabled)
     val currentOnCardClick by rememberUpdatedState(onCardClick)
@@ -268,7 +271,7 @@ internal fun CardStackItemSurface(
                 val dismiss = currentOnDismiss
                 if (dismiss != null && !state.dismissing) {
                     customActions = listOf(
-                        CustomAccessibilityAction("移除") {
+                        CustomAccessibilityAction(removeLabel) {
                             currentHaptics.confirm()
                             triggerDismiss(-1f, 0f, state.offsetX.value)
                             true

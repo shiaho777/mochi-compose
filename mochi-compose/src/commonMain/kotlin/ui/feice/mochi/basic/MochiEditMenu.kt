@@ -82,9 +82,11 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.BackHandler
 import ui.feice.mochi.utils.LocalView
 import ui.feice.mochi.utils.MochiHaptics
+import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
+import ui.feice.mochi.utils.stringResource
 
 /**
  * 横向排列的编辑操作，例如剪切、拷贝、翻译，显示在选中内容的旁边。操作较多时可以左右翻页。
@@ -195,6 +197,7 @@ public fun Modifier.mochiEditMenu(
     var expanded by remember { mutableStateOf(false) }
     val haptics = rememberMochiHaptics()
     val currentHaptics by rememberUpdatedState(haptics)
+    val menuLabel = stringResource(MochiString.EditMenu)
     val reduceMotion = mochiReduceMotion()
     val scope = rememberCoroutineScope()
     val holdScale = remember { Animatable(1f) }
@@ -245,7 +248,7 @@ public fun Modifier.mochiEditMenu(
         )
         .semantics {
             if (enabled && items.isNotEmpty()) {
-                onLongClick(label = "编辑菜单") {
+                onLongClick(label = menuLabel) {
                     if (currentEnabled && currentItems.isNotEmpty()) {
                         currentHaptics.longPress()
                         expanded = true

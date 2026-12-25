@@ -23,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -75,6 +74,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
+import ui.feice.mochi.anim.rememberMotionScope
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.forPixels
 import ui.feice.mochi.effect.elastic.mochiBoundedPressDeform
@@ -147,7 +147,7 @@ public fun MochiSwipeRow(
     val performing = remember { booleanArrayOf(false) }
     // 这一行「要停在打开」：开始收回的那一刻就是 false（动画还在走）。接点按的那层只看它，收回途中的点按直接给行本身
     var opened by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberMotionScope()
     val haptics = rememberMochiHaptics(hapticProfile)
     val currentActions by rememberUpdatedState(actions)
     val currentLeading by rememberUpdatedState(leadingActions)

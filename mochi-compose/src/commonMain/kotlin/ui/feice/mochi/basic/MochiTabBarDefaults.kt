@@ -16,7 +16,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -31,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.rememberMotionScope
 import ui.feice.mochi.basic.platform.defaultSearchPlaceholder
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.glassOn
@@ -267,7 +267,7 @@ public class MochiTabBarScrollBehavior internal constructor(private val scope: C
  */
 @Composable
 public fun rememberMochiTabBarScrollBehavior(threshold: Dp = 24.dp): MochiTabBarScrollBehavior {
-    val scope = rememberCoroutineScope()
+    val scope = rememberMotionScope()
     val px = with(LocalDensity.current) { threshold.toPx() }
     return remember(scope, px) { MochiTabBarScrollBehavior(scope, px) }
 }

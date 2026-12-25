@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.orSnapIfReduced
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiSegmentedDefaults
@@ -782,7 +783,7 @@ private fun HexInputPill(
 private fun RecentColorSwatch(color: Color, selected: Boolean, borderColor: Color, onClick: () -> Unit) {
     val currentClick by rememberUpdatedState(onClick)
     val ringColor = MochiTheme.colorScheme.primary
-    val selState = animateFloatAsState(if (selected) 1f else 0f, MochiMotionTokens.Settle, label = "recentSel")
+    val selState = animateFloatAsState(if (selected) 1f else 0f, MochiMotionTokens.Settle.orSnapIfReduced(), label = "recentSel")
     val recentColor = stringResource(MochiString.RecentColor)
     Box(
         Modifier

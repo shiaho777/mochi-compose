@@ -46,4 +46,27 @@
     <string name="mochi_close_menu">关闭菜单</string>
     <string name="mochi_menu">菜单</string>
     <string name="mochi_submenu">子菜单</string>
+    <string name="mochi_open_preview">打开预览</string>
+    <string name="mochi_message_placeholder">发消息…</string>
+    <string name="mochi_cancel_reply">取消回复</string>
+    <string name="mochi_send">发送</string>
+    <string name="mochi_remove">移除</string>
+    <string name="mochi_hide_attachments">收起附件面板</string>
+    <string name="mochi_show_attachments">展开附件面板</string>
+    <string name="mochi_edit_actions_more">编辑操作…</string>
+    <string name="mochi_edit_actions">编辑操作</string>
+    <string name="mochi_close_share_sheet">关闭分享面板</string>
+    <string name="mochi_favorites">个人收藏</string>
+    <string name="mochi_no_favorite_actions">暂无收藏操作</string>
+    <string name="mochi_reorder_actions_hint">长按操作行并上下拖动可调整显示顺序。</string>
+    <string name="mochi_other_actions">其他操作</string>
+    <string name="mochi_add_label">添加 %1$s</string>
+    <string name="mochi_collapse">收起</string>
+    <string name="mochi_expand_card_stack">展开卡片组</string>
+    <string name="mochi_clear_all">清除全部</string>
+    <string name="mochi_remove_top_card">移除顶层卡片</string>
+    <string name="mochi_previous_page_of">上一页（%1$d/%2$d）</string>
+    <string name="mochi_next_page_of">下一页（%1$d/%2$d）</string>
+    <string name="mochi_more_reactions">更多表情</string>
+    <string name="mochi_edit_menu">编辑菜单</string>
 </resources>

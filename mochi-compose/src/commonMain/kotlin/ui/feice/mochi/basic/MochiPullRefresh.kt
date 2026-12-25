@@ -12,7 +12,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -30,6 +29,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.rememberMotionScope
 import ui.feice.mochi.effect.overscroll.MochiOverscrollEffect
 import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
@@ -116,7 +116,7 @@ public fun rememberMochiRefreshState(
     val currentListState by rememberUpdatedState(listState)
     val haptics = rememberMochiHaptics()
     val currentHaptics by rememberUpdatedState(haptics)
-    val scope = rememberCoroutineScope()
+    val scope = rememberMotionScope()
     LaunchedEffect(state) {
         var armed = true
         var generation = 0

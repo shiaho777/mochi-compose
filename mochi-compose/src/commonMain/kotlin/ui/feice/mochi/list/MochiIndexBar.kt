@@ -19,7 +19,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +51,7 @@ import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.rememberMotionScope
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.theme.MochiDefaults
@@ -99,7 +99,7 @@ public fun MochiIndexBar(labels: ImmutableList<String>, onSelect: (Int) -> Unit,
     var fingerY by remember { mutableFloatStateOf(0f) }
     val bubble = remember { Animatable(0f) }
     val showBubble by remember { derivedStateOf { touching || bubble.value > 0.001f } }
-    val scope = rememberCoroutineScope()
+    val scope = rememberMotionScope()
     val accent = MochiTheme.colorScheme.primary
     val dark = MochiTheme.colorScheme.isDark
     val shadow = MochiTheme.shadows.raised

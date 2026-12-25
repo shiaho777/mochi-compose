@@ -35,6 +35,7 @@ import kotlin.math.cos
 import kotlin.math.roundToLong
 import kotlin.math.sin
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.orSnapIfReduced
 import ui.feice.mochi.basic.parts.ControlSmoothing
 import ui.feice.mochi.basic.parts.drawG2Capsule
 import ui.feice.mochi.effect.content.MochiCounterText
@@ -190,7 +191,7 @@ public fun MochiLinearGauge(
     val cleanValue = if (value.isNaN()) range.start else value
     val span = (range.endInclusive - range.start).takeIf { it > 0f } ?: 1f
     val fraction = ((cleanValue - range.start) / span).coerceIn(0f, 1f)
-    val pState = animateFloatAsState(fraction, MochiMotionTokens.Page, label = "gauge")
+    val pState = animateFloatAsState(fraction, MochiMotionTokens.Page.orSnapIfReduced(), label = "gauge")
     val fillCache = remember { G2PathCache() }
     Column(
         modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo(cleanValue.coerceIn(range.start, range.endInclusive), range) },

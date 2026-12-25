@@ -72,6 +72,8 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
 import ui.feice.mochi.utils.BackHandler
+import ui.feice.mochi.utils.MochiString
+import ui.feice.mochi.utils.stringResource
 
 private enum class ComposerTrailingMode { Send, Secondary, DisabledSend }
 
@@ -112,7 +114,7 @@ public fun MochiComposerBar(
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    placeholder: String = "发消息…",
+    placeholder: String = stringResource(MochiString.MessagePlaceholder),
     maxLines: Int = 6,
     canSend: Boolean = value.isNotBlank(),
     trayExpanded: Boolean = false,
@@ -401,13 +403,14 @@ public fun MochiComposerReplyBanner(sender: String, previewText: String, onDismi
             Text(sender, style = senderStyle, color = cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(previewText, style = previewStyle, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        val cancelLabel = stringResource(MochiString.CancelReply)
         Box(
             Modifier
                 .size(28.dp)
                 .mochiPressDeform()
                 .semantics {
                     role = Role.Button
-                    contentDescription = "取消回复"
+                    contentDescription = cancelLabel
                 }
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
             contentAlignment = Alignment.Center,

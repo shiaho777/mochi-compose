@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -902,7 +903,9 @@ private fun RailDestination(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val fraction = selectedness()
+    // 选中块经过时只重组它碰到的项，其余各项的值没变就不动
+    val currentSelectedness by rememberUpdatedState(selectedness)
+    val fraction by remember { derivedStateOf { currentSelectedness() } }
     val tint = lerp(colors.content, colors.selectedContent, fraction)
     val active = fraction >= 0.5f
     val previewOnly = LocalMochiPreviewOnly.current
@@ -946,9 +949,9 @@ private fun RailCellContent(
     composeLabel: Boolean,
     labelVisibility: () -> Float,
 ) {
-    val vis = labelVisibility().coerceIn(0f, 1f)
-    val settledVisible = vis >= 0.999f
-    val settledHidden = vis <= 0.001f
+    val currentLabelVisibility by rememberUpdatedState(labelVisibility)
+    val settledVisible by remember { derivedStateOf { currentLabelVisibility() >= 0.999f } }
+    val settledHidden by remember { derivedStateOf { currentLabelVisibility() <= 0.001f } }
     Layout(
         modifier = Modifier.fillMaxSize(),
         content = {

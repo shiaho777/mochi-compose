@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.orSnapIfReduced
 import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 import ui.feice.mochi.effect.glass.MochiBackdrop
@@ -48,6 +49,8 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.MochiString
+import ui.feice.mochi.utils.stringResource
 
 /**
  * [MochiComposerBar] 的颜色。
@@ -263,12 +266,12 @@ internal fun ComposerExpandButton(
 ) {
     val rotationState = animateFloatAsState(
         targetValue = if (expanded) 45f else 0f,
-        animationSpec = MochiMotionTokens.Control,
+        animationSpec = MochiMotionTokens.Control.orSnapIfReduced(),
         label = "composerExpandRotation",
     )
     val interaction = remember { MutableInteractionSource() }
     val useGlass = glass != null && backdrop != null
-    val description = if (expanded) "收起附件面板" else "展开附件面板"
+    val description = if (expanded) stringResource(MochiString.HideAttachments) else stringResource(MochiString.ShowAttachments)
 
     if (useGlass) {
         MochiGlassSurface(
@@ -318,6 +321,7 @@ internal fun ComposerSendButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val sendLabel = stringResource(MochiString.Send)
     val glow = rememberMochiGlowState(remember(glowColor) { MochiGlowSpec(glowColor) })
     Box(
         modifier
@@ -328,7 +332,7 @@ internal fun ComposerSendButton(
             .then(if (enabled && active) Modifier.mochiPressGlow(glow, CircleShape) else Modifier)
             .semantics {
                 role = Role.Button
-                contentDescription = "发送"
+                contentDescription = sendLabel
             }
             .clickable(remember { MutableInteractionSource() }, indication = null, enabled = enabled && active, onClick = onClick),
         contentAlignment = Alignment.Center,

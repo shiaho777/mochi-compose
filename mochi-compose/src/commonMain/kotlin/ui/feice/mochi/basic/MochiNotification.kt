@@ -101,11 +101,13 @@ import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHaptics
+import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.SystemClock
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.rememberSafeStatusBarTopPx
 import ui.feice.mochi.utils.smoothstep
+import ui.feice.mochi.utils.stringResource
 
 // MochiToastHost 与 MochiNotificationHost 共用的顶部进出场弹性轨迹参数：
 // 进场由欠阻尼弹簧（0.57s / 0.64）驱动横撑纵压落位，退场沿 280ms 对称 S 曲线原路收回顶边。
@@ -450,6 +452,7 @@ private fun NotificationBannerSurface(
     colors: MochiNotificationColors,
     modifier: Modifier = Modifier,
 ) {
+    val dismissLabel = stringResource(MochiString.DismissToast)
     DisposableEffect(data.id) { onDispose { controller.held = false } }
     val density = LocalDensity.current
     val dark = MochiTheme.colorScheme.isDark
@@ -483,7 +486,7 @@ private fun NotificationBannerSurface(
                         true
                     }
                 } else {
-                    onClick(label = "关闭通知") {
+                    onClick(label = dismissLabel) {
                         state.dismiss()
                         true
                     }

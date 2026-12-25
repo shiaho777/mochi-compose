@@ -40,6 +40,7 @@ import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.orSnapIfReduced
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.effect.elastic.mochiPressDeform
@@ -260,7 +261,7 @@ public fun MochiSeedSwatch(
     val swatchLabel = stringResource(if (seed == null) MochiString.CustomColor else MochiString.ThemeColor)
     val ring = MochiTheme.colorScheme.primary
     val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
-    val selState = animateFloatAsState(if (selected) 1f else 0f, MochiMotionTokens.Pop, label = "swatch")
+    val selState = animateFloatAsState(if (selected) 1f else 0f, MochiMotionTokens.Pop.orSnapIfReduced(), label = "swatch")
     val previewOnly = LocalMochiPreviewOnly.current
     Spacer(
         modifier

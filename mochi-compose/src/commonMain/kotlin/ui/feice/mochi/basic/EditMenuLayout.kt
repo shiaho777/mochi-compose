@@ -81,8 +81,10 @@ import ui.feice.mochi.shape.drawG2RoundRect
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.utils.MochiHaptics
+import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.smoothstep
+import ui.feice.mochi.utils.stringResource
 
 private val EditPageTurnSpring: AnimationSpec<Float> = MochiMotions.responseSpring(0.28f, 0.92f)
 
@@ -865,8 +867,8 @@ private fun EditMenuPageRow(
                             )
                             .cellSemantics(
                                 cell = cell,
-                                pageIdx = pageIdx,
-                                totalPages = state.pages.size,
+                                previousLabel = stringResource(MochiString.PreviousPageOf, pageIdx + 1, state.pages.size),
+                                nextLabel = stringResource(MochiString.NextPageOf, pageIdx + 1, state.pages.size),
                                 active = isActivePage,
                                 onPrev = currentPrev,
                                 onNext = currentNext,
@@ -1148,8 +1150,8 @@ internal fun EditMenuItemContent(item: MochiEditMenuItem, tint: Color, textStyle
 
 private fun Modifier.cellSemantics(
     cell: EditMenuCell,
-    pageIdx: Int,
-    totalPages: Int,
+    previousLabel: String,
+    nextLabel: String,
     active: Boolean,
     onPrev: () -> Unit,
     onNext: () -> Unit,
@@ -1161,7 +1163,7 @@ private fun Modifier.cellSemantics(
         role = Role.Button
         when (cell) {
             is EditMenuCell.Prev -> {
-                contentDescription = "上一页（${pageIdx + 1}/$totalPages）"
+                contentDescription = previousLabel
                 onClick {
                     haptics.tick()
                     onPrev()
@@ -1170,7 +1172,7 @@ private fun Modifier.cellSemantics(
             }
 
             is EditMenuCell.Next -> {
-                contentDescription = "下一页（${pageIdx + 1}/$totalPages）"
+                contentDescription = nextLabel
                 onClick {
                     haptics.tick()
                     onNext()

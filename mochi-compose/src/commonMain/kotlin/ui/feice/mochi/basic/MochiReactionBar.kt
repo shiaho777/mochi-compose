@@ -84,10 +84,12 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGlassStyle
 import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.SystemClock
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
+import ui.feice.mochi.utils.stringResource
 
 /** [MochiReactionBar] 里的一个表情回应。 */
 @Immutable
@@ -421,7 +423,7 @@ public fun MochiReactionBar(
                     selected = false,
                     hovered = scrubHoveredIndex == items.size,
                     pillColor = resolvedMoreContainer,
-                    contentDescription = "更多表情",
+                    contentDescription = stringResource(MochiString.MoreReactions),
                     onClick = { triggerCellAction(items.size) },
                 ) {
                     ReactionPlusGlyph(tint = resolvedMoreContent)

@@ -75,6 +75,8 @@ import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.LocalMochiSheetGlass
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
+import ui.feice.mochi.utils.MochiString
+import ui.feice.mochi.utils.stringResource
 
 private const val ShareRouteMain = "main"
 private const val ShareRouteEdit = "edit"
@@ -106,7 +108,7 @@ public fun MochiShareSheet(
     contacts: ImmutableList<MochiShareContact> = persistentListOf(),
     targets: ImmutableList<MochiShareTarget> = persistentListOf(),
     actions: ImmutableList<MochiShareAction> = persistentListOf(),
-    editActionsLabel: String = "编辑操作…",
+    editActionsLabel: String = stringResource(MochiString.EditActionsMore),
     onActionsOrderChange: ((updatedActions: List<MochiShareAction>) -> Unit)? = null,
     dismissOnSelect: Boolean = true,
     hideNavigationBar: Boolean = true,
@@ -323,9 +325,10 @@ private fun SharePreviewHeader(state: MochiSheetState, preview: MochiSharePrevie
             }
             Box {
                 CompositionLocalProvider(LocalMochiGlassShadow provides MochiNoGlassShadow) {
+                    val closeLabel = stringResource(MochiString.CloseShareSheet)
                     MochiBarIconButton(
                         onClick = { state.hide() },
-                        modifier = Modifier.semantics { contentDescription = "关闭分享面板" },
+                        modifier = Modifier.semantics { contentDescription = closeLabel },
                         navId = ShareTrailingNavId,
                         contentKey = "close",
                     ) { MochiGlyphs.Close(colors.title, size = 14.dp) }
@@ -461,17 +464,17 @@ private fun ShareEditRoute(
         verticalArrangement = Arrangement.spacedBy(20.dp),
         header = {
             MochiSheetHeader(
-                title = "编辑操作",
+                title = stringResource(MochiString.EditActions),
                 navigationIcon = { MochiBackButton(onClick = onBack) },
-                actions = { MochiBarButton("完成", onClick = onBack, navId = ShareTrailingNavId) },
+                actions = { MochiBarButton(stringResource(MochiString.Done), onClick = onBack, navId = ShareTrailingNavId) },
             )
         },
     ) {
         Column(Modifier.fillMaxWidth()) {
-            MochiListSectionHeader("个人收藏", color = listColors.secondary)
+            MochiListSectionHeader(stringResource(MochiString.Favorites), color = listColors.secondary)
             MochiListCard(colors = listColors, showDividers = !reorderState.isDragging) {
                 if (pinned.isEmpty()) {
-                    MochiListRow(title = "暂无收藏操作", enabled = false, colors = listColors)
+                    MochiListRow(title = stringResource(MochiString.NoFavoriteActions), enabled = false, colors = listColors)
                 } else {
                     for (index in pinned.indices) {
                         val action = pinned[index]
@@ -488,7 +491,7 @@ private fun ShareEditRoute(
                                         plus = false,
                                         containerColor = colors.destructive,
                                         iconColor = MochiTheme.colorScheme.onError,
-                                        description = "移除 ${action.label}",
+                                        description = stringResource(MochiString.RemoveLabel, action.label),
                                         onClick = {
                                             val nextPinned = currentPinned.filter { it.id != action.id }
                                             val nextUnpinned = currentUnpinned + action.copy(pinned = false)
@@ -514,12 +517,12 @@ private fun ShareEditRoute(
                 }
             }
             if (pinned.size > 1) {
-                MochiListSectionFooter("长按操作行并上下拖动可调整显示顺序。", color = listColors.secondary)
+                MochiListSectionFooter(stringResource(MochiString.ReorderActionsHint), color = listColors.secondary)
             }
         }
 
         if (unpinned.isNotEmpty()) {
-            MochiListSection(header = "其他操作", colors = listColors) {
+            MochiListSection(header = stringResource(MochiString.OtherActions), colors = listColors) {
                 for (i in unpinned.indices) {
                     val action = unpinned[i]
                     key(action.id) {
@@ -534,7 +537,7 @@ private fun ShareEditRoute(
                                     plus = true,
                                     containerColor = colors.accent,
                                     iconColor = MochiTheme.colorScheme.onPrimary,
-                                    description = "添加 ${action.label}",
+                                    description = stringResource(MochiString.AddLabel, action.label),
                                     onClick = {
                                         val nextPinned = currentPinned + action.copy(pinned = true)
                                         val nextUnpinned = currentUnpinned.filter { it.id != action.id }

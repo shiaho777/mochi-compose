@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.anim.MochiMotions
+import ui.feice.mochi.anim.orSnapIfReduced
 import ui.feice.mochi.basic.parts.drawG2Capsule
 import ui.feice.mochi.basic.parts.mochiPointerInput
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
@@ -115,11 +116,11 @@ public fun MochiDownloadButton(
     val pillWidth = maxOf(textWidth + MochiDownloadButtonDefaults.HorizontalPadding * 2, h * 2.4f)
     val widthState = animateDpAsState(
         if (ring) h else pillWidth,
-        DownloadWidthSpring,
+        DownloadWidthSpring.orSnapIfReduced(),
         label = "downloadWidth",
     )
     // 收成圈时底板淡掉，只剩进度圈
-    val plateState = animateFloatAsState(if (ring) 0f else 1f, DownloadPlateSpring, label = "downloadPlate")
+    val plateState = animateFloatAsState(if (ring) 0f else 1f, DownloadPlateSpring.orSnapIfReduced(), label = "downloadPlate")
     val glow = rememberMochiGlowState()
     val plateCache = remember { G2PathCache() }
     val haptics = ui.feice.mochi.utils.rememberMochiHaptics()

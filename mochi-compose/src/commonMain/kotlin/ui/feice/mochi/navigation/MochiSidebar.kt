@@ -83,6 +83,7 @@ import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.anim.MochiSpringState
+import ui.feice.mochi.anim.orSnapIfReduced
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.MochiSearchBar
@@ -303,7 +304,8 @@ public fun MochiSidebarLayout(
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val spec = MochiNavDefaults.spec().push
+    // 开合也可能由应用自己的协程驱动，所以换掉动画本身，不依赖作用域
+    val spec = MochiNavDefaults.spec().push.orSnapIfReduced()
     SideEffect {
         state.scope = scope
         state.spec = spec

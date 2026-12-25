@@ -46,4 +46,27 @@
     <string name="mochi_close_menu">Close menu</string>
     <string name="mochi_menu">Menu</string>
     <string name="mochi_submenu">Submenu</string>
+    <string name="mochi_open_preview">Open preview</string>
+    <string name="mochi_message_placeholder">Message…</string>
+    <string name="mochi_cancel_reply">Cancel reply</string>
+    <string name="mochi_send">Send</string>
+    <string name="mochi_remove">Remove</string>
+    <string name="mochi_hide_attachments">Hide attachments</string>
+    <string name="mochi_show_attachments">Show attachments</string>
+    <string name="mochi_edit_actions_more">Edit actions…</string>
+    <string name="mochi_edit_actions">Edit actions</string>
+    <string name="mochi_close_share_sheet">Close share sheet</string>
+    <string name="mochi_favorites">Favorites</string>
+    <string name="mochi_no_favorite_actions">No favorite actions</string>
+    <string name="mochi_reorder_actions_hint">Press and hold an action, then drag it to reorder.</string>
+    <string name="mochi_other_actions">Other actions</string>
+    <string name="mochi_add_label">Add %1$s</string>
+    <string name="mochi_collapse">Collapse</string>
+    <string name="mochi_expand_card_stack">Expand cards</string>
+    <string name="mochi_clear_all">Clear all</string>
+    <string name="mochi_remove_top_card">Remove top card</string>
+    <string name="mochi_previous_page_of">Previous page (%1$d of %2$d)</string>
+    <string name="mochi_next_page_of">Next page (%1$d of %2$d)</string>
+    <string name="mochi_more_reactions">More reactions</string>
+    <string name="mochi_edit_menu">Edit menu</string>
 </resources>

@@ -54,6 +54,29 @@ internal actual fun stringResource(id: MochiString, vararg args: Any): String {
         MochiString.CloseMenu -> AndroidR.string.mochi_close_menu
         MochiString.Menu -> AndroidR.string.mochi_menu
         MochiString.Submenu -> AndroidR.string.mochi_submenu
+        MochiString.OpenPreview -> AndroidR.string.mochi_open_preview
+        MochiString.MessagePlaceholder -> AndroidR.string.mochi_message_placeholder
+        MochiString.CancelReply -> AndroidR.string.mochi_cancel_reply
+        MochiString.Send -> AndroidR.string.mochi_send
+        MochiString.Remove -> AndroidR.string.mochi_remove
+        MochiString.HideAttachments -> AndroidR.string.mochi_hide_attachments
+        MochiString.ShowAttachments -> AndroidR.string.mochi_show_attachments
+        MochiString.EditActionsMore -> AndroidR.string.mochi_edit_actions_more
+        MochiString.EditActions -> AndroidR.string.mochi_edit_actions
+        MochiString.CloseShareSheet -> AndroidR.string.mochi_close_share_sheet
+        MochiString.Favorites -> AndroidR.string.mochi_favorites
+        MochiString.NoFavoriteActions -> AndroidR.string.mochi_no_favorite_actions
+        MochiString.ReorderActionsHint -> AndroidR.string.mochi_reorder_actions_hint
+        MochiString.OtherActions -> AndroidR.string.mochi_other_actions
+        MochiString.AddLabel -> AndroidR.string.mochi_add_label
+        MochiString.Collapse -> AndroidR.string.mochi_collapse
+        MochiString.ExpandCardStack -> AndroidR.string.mochi_expand_card_stack
+        MochiString.ClearAll -> AndroidR.string.mochi_clear_all
+        MochiString.RemoveTopCard -> AndroidR.string.mochi_remove_top_card
+        MochiString.PreviousPageOf -> AndroidR.string.mochi_previous_page_of
+        MochiString.NextPageOf -> AndroidR.string.mochi_next_page_of
+        MochiString.MoreReactions -> AndroidR.string.mochi_more_reactions
+        MochiString.EditMenu -> AndroidR.string.mochi_edit_menu
     }
     return androidx.compose.ui.res.stringResource(resource, *args)
 }

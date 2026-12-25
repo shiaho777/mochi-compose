@@ -46,4 +46,27 @@
     <string name="mochi_close_menu">Cerrar menú</string>
     <string name="mochi_menu">Menú</string>
     <string name="mochi_submenu">Submenú</string>
+    <string name="mochi_open_preview">Abrir vista previa</string>
+    <string name="mochi_message_placeholder">Mensaje…</string>
+    <string name="mochi_cancel_reply">Cancelar respuesta</string>
+    <string name="mochi_send">Enviar</string>
+    <string name="mochi_remove">Quitar</string>
+    <string name="mochi_hide_attachments">Ocultar adjuntos</string>
+    <string name="mochi_show_attachments">Mostrar adjuntos</string>
+    <string name="mochi_edit_actions_more">Editar acciones…</string>
+    <string name="mochi_edit_actions">Editar acciones</string>
+    <string name="mochi_close_share_sheet">Cerrar panel para compartir</string>
+    <string name="mochi_favorites">Favoritos</string>
+    <string name="mochi_no_favorite_actions">No hay acciones favoritas</string>
+    <string name="mochi_reorder_actions_hint">Mantén pulsada una acción y arrástrala para cambiar el orden.</string>
+    <string name="mochi_other_actions">Otras acciones</string>
+    <string name="mochi_add_label">Añadir %1$s</string>
+    <string name="mochi_collapse">Contraer</string>
+    <string name="mochi_expand_card_stack">Expandir tarjetas</string>
+    <string name="mochi_clear_all">Borrar todo</string>
+    <string name="mochi_remove_top_card">Quitar la tarjeta superior</string>
+    <string name="mochi_previous_page_of">Página anterior (%1$d de %2$d)</string>
+    <string name="mochi_next_page_of">Página siguiente (%1$d de %2$d)</string>
+    <string name="mochi_more_reactions">Más reacciones</string>
+    <string name="mochi_edit_menu">Menú de edición</string>
 </resources>

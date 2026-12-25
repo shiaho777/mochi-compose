@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.anim.orSnapIfReduced
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
@@ -152,7 +153,7 @@ public fun MochiKeyboardToolbar(
     val density = LocalDensity.current
     val ime = WindowInsets.ime
     val imeVisible by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
-    val shownState = animateFloatAsState(if (imeVisible) 1f else 0f, KeyboardToolbarSpring, label = "kbd")
+    val shownState = animateFloatAsState(if (imeVisible) 1f else 0f, KeyboardToolbarSpring.orSnapIfReduced(), label = "kbd")
     val active by remember { derivedStateOf { imeVisible || shownState.value > 0.001f } }
     if (!active) return
     val settled by remember { derivedStateOf { shownState.value >= 0.999f } }

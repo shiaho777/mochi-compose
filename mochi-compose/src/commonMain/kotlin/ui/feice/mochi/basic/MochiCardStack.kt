@@ -56,8 +56,10 @@ import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
 import ui.feice.mochi.utils.MochiHapticProfile
+import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
+import ui.feice.mochi.utils.stringResource
 
 /**
  * 把一组同类卡片叠在一起，点击后竖向展开，适合通知、票券这类平时只需看最新一条的内容。
@@ -92,7 +94,7 @@ public fun <T> MochiCardStack(
     enabled: Boolean = true,
     key: ((item: T) -> Any)? = null,
     title: String? = null,
-    collapseLabel: String = "收起",
+    collapseLabel: String = stringResource(MochiString.Collapse),
     onCardClick: ((item: T) -> Unit)? = null,
     onDismiss: ((item: T) -> Unit)? = null,
     onDismissAll: (() -> Unit)? = null,
@@ -257,13 +259,16 @@ public fun <T> MochiCardStack(
         Modifier
     }
 
+    val expandLabel = stringResource(MochiString.ExpandCardStack)
+    val clearAllLabel = stringResource(MochiString.ClearAll)
+    val removeTopLabel = stringResource(MochiString.RemoveTopCard)
     val collapsedSemanticsModifier = if (!expanded) {
         Modifier.semantics(mergeDescendants = true) {
             if (!enabled) {
                 disabled()
             } else {
                 role = Role.Button
-                onClick(label = "展开卡片组") {
+                onClick(label = expandLabel) {
                     if (!groupDismissing) {
                         currentHaptics.tapOpen()
                         currentOnExpandedChange(true)
@@ -271,7 +276,7 @@ public fun <T> MochiCardStack(
                     true
                 }
                 if (!groupDismissing && (currentOnDismissAll != null || currentOnDismiss != null)) {
-                    val actionLabel = if (currentOnDismissAll != null) "清除全部" else "移除顶层卡片"
+                    val actionLabel = if (currentOnDismissAll != null) clearAllLabel else removeTopLabel
                     customActions = listOf(
                         CustomAccessibilityAction(actionLabel) {
                             currentHaptics.confirm()

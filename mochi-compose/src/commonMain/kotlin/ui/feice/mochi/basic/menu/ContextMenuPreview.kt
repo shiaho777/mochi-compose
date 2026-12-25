@@ -77,8 +77,10 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiGraphicsLevel
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.smoothstep
+import ui.feice.mochi.utils.stringResource
 import ui.feice.mochi.utils.supportsBlur
 
 /** 全屏背景实时毛玻璃最大高斯半径 */
@@ -685,6 +687,7 @@ internal fun ContextMenuPreviewStage(
     val clipShapeCache = remember { PanelClipShapeCache() }
     val fillPathCache = remember { G2PathCache() }
     val currentOnPreviewClick by rememberUpdatedState(onPreviewClick)
+    val openLabel = stringResource(MochiString.OpenPreview)
     val currentConfirmHaptic by rememberUpdatedState(confirmHaptic)
     val currentOnCommit by rememberUpdatedState(onCommit)
     val currentOnMeasurePreview by rememberUpdatedState(onMeasurePreview)
@@ -765,7 +768,7 @@ internal fun ContextMenuPreviewStage(
                                 if (onPreviewClick != null) {
                                     Modifier.semantics {
                                         role = Role.Button
-                                        onClick(label = "打开预览") {
+                                        onClick(label = openLabel) {
                                             val commit = currentOnPreviewClick
                                             if (commit != null) {
                                                 currentConfirmHaptic()

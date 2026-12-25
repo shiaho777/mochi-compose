@@ -38,7 +38,7 @@ import ui.feice.mochi.theme.lightColorScheme
 import ui.feice.mochi.theme.mochiGlassMaterials
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w390dp-h844dp-xhdpi")
+@Config(sdk = [35], qualifiers = "zh-w390dp-h844dp-xhdpi")
 class ShareAndComposerTest {
     @get:Rule val rule = createComposeRule()
 
