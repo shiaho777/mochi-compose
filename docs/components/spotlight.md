@@ -4,7 +4,7 @@
 
 Two ways to look closer at an image:
 
-- `MochiLightbox`: tap a thumbnail to open it full screen. Double-tap to zoom, and drag the image to close.
+- `MochiLightbox`: tap a thumbnail to open it full screen. Pinch or double-tap to zoom, and drag the image to close.
 - `MochiFocusLens`: magnifies the area under your finger and blurs the rest, for checking details.
 
 ## Backdrop Blur Architecture and Reduced Motion
@@ -102,6 +102,7 @@ Box(Modifier.fillMaxSize()) {
 - Add `Modifier.mochiLightboxSource` to a thumbnail and the image grows from it, then shrinks back when closed.
 - While not zoomed in, drag or flick the image up or down to close it. Tapping outside, the close button and Back also work.
 - **Double-tap zoom and pan**: Double-tapping zooms to `2.2f` (`MochiLightboxDefaults.DoubleTapZoom`) biased toward the tap location with `MochiMotionTokens.Pop`, or resets to `1f` when already zoomed. While zoomed in, single-finger drag pans within the expanded media bounds instead of dragging to dismiss.
+- **Pinch and glide**: Pinching zooms up to 5×, and the content between the fingers stays under them. A zoomed image keeps gliding after release and bounces softly at its edges. An axis that does not fill the screen stays centered. With reduced motion, it stops within bounds without gliding.
 
 ### State and Parameters
 

@@ -4,10 +4,13 @@
 package ui.feice.mochi.basic
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.splineBasedDecay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -26,7 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +45,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -49,14 +54,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
@@ -73,17 +80,22 @@ import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
 import ui.feice.mochi.anim.snapToSteady
 import ui.feice.mochi.effect.content.forPixels
+import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 import ui.feice.mochi.effect.glass.MochiBackdrop
 import ui.feice.mochi.effect.glass.hasLiveSource
 import ui.feice.mochi.effect.glass.mochiBackdropBlur
+import ui.feice.mochi.effect.glow.mochiPressIndication
 import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.BackHandler
+import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.smoothstep
+import ui.feice.mochi.utils.stringResource
 import ui.feice.mochi.utils.supportsBlur
 
 /** 图片查看器状态控制器。 */
@@ -176,7 +188,7 @@ public fun Modifier.mochiLightboxSource(state: MochiLightboxState, key: Any, cor
 }
 
 /**
- * 全屏查看图片，从缩略图位置放大打开。可以双击放大，也可以拖动图片关闭。
+ * 全屏查看图片，从缩略图位置放大打开。可以双指缩放或双击放大，也可以拖动图片关闭。
  * 只想看清手指附近的局部时用 [MochiFocusLens]。
  *
  * 放在页面最上层，并给每张缩略图加上 [mochiLightboxSource]。
@@ -221,9 +233,8 @@ public fun MochiLightbox(
     val framePeriod = rememberFramePeriodNanos()
     val dragX = remember { Animatable(0f) }
     val dragY = remember { Animatable(0f) }
-    val zoom = remember { Animatable(1f) }
-    val panX = remember { Animatable(0f) }
-    val panY = remember { Animatable(0f) }
+    val transform = remember(scope) { LightboxTransform(scope) }
+    val panDecay = remember(density) { splineBasedDecay<Float>(density) }
 
     var hostRootOffset by remember { mutableStateOf(Offset.Zero) }
     var hostSize by remember { mutableStateOf(Size.Zero) }
@@ -249,9 +260,7 @@ public fun MochiLightbox(
             if (!resumingSameKey) {
                 dragX.snapTo(0f)
                 dragY.snapTo(0f)
-                zoom.snapTo(1f)
-                panX.snapTo(0f)
-                panY.snapTo(0f)
+                transform.snapHome()
             }
             if (dragProgressOverride != null) {
                 openProgress.settle(open = true)
@@ -280,9 +289,7 @@ public fun MochiLightbox(
                 }
                 closingVelocityY = null
                 coroutineScope {
-                    launch { zoom.animateTo(1f, MochiMotionTokens.Settle) }
-                    launch { panX.animateTo(0f, controlPxSpec) }
-                    launch { panY.animateTo(0f, controlPxSpec) }
+                    launch { transform.animateHome() }
                     launch { openProgress.animate(open = false, framePeriod = framePeriod, releaseVelocity = initVel) }
                 }
             }
@@ -299,20 +306,15 @@ public fun MochiLightbox(
     val targetKey = state.activeKey
     val isOpeningFirstFrame = targetKey != null && shownKey != targetKey
     val activeShown = targetKey ?: shownKey ?: return
-    val openVal = if (isOpeningFirstFrame) {
-        if (dragProgressOverride != null || reduceMotion) 1f else 0f
-    } else {
-        openProgress.value
-    }
-    val openClamped = openVal.coerceIn(0f, 1f)
+    val holdFirstFrame = if (dragProgressOverride != null || reduceMotion) 1f else 0f
+    val openNow = { if (isOpeningFirstFrame) holdFirstFrame else openProgress.value }
 
-    val extDrag = dragProgressOverride?.invoke()?.coerceIn(0f, 1f)
-    val curDragX = if (extDrag != null) 0f else dragX.value
-    val curDragY = if (extDrag != null) extDrag * dismissThresholdPx * 1.35f else dragY.value
+    // 以下几个读取每帧变化的动画值，只在布局和绘制阶段调用，拖动和展开时不触发重组。
     val dragSpanPx = (hostSize.height * 0.36f).coerceAtLeast(dismissThresholdPx * 2f)
-    val dragFrac = extDrag ?: (abs(curDragY) / dragSpanPx).coerceIn(0f, 0.88f)
-
-    val veilAlpha = (openClamped * (1f - dragFrac)).coerceIn(0f, 1f)
+    val dragFractionNow = {
+        dragProgressOverride?.invoke()?.coerceIn(0f, 1f) ?: (abs(dragY.value) / dragSpanPx).coerceIn(0f, 0.88f)
+    }
+    val veilNow = { (openNow().coerceIn(0f, 1f) * (1f - dragFractionNow())).coerceIn(0f, 1f) }
     val backdropLayer = backdrop?.layer
     val canBlur = backdropLayer != null &&
         supportsBlur &&
@@ -332,20 +334,28 @@ public fun MochiLightbox(
     }
     val srcCornerDp = srcInfo?.cornerRadius ?: 20.dp
 
-    val draggedFullRect = run {
+    val mediaRectNow = {
+        val dragFrac = dragFractionNow()
+        val overridden = dragProgressOverride != null
+        val dx = if (overridden) 0f else dragX.value
+        val dy = if (overridden) dragFrac * dismissThresholdPx * 1.35f else dragY.value
         val sc = 1f - 0.34f * dragFrac
         val w = fullRect.width * sc
         val h = fullRect.height * sc
-        val cx = fullRect.center.x + curDragX
-        val cy = fullRect.center.y + curDragY
-        Rect(cx - w * 0.5f, cy - h * 0.5f, cx + w * 0.5f, cy + h * 0.5f)
+        val cx = fullRect.center.x + dx
+        val cy = fullRect.center.y + dy
+        lerpRect(localSrcRect, Rect(cx - w * 0.5f, cy - h * 0.5f, cx + w * 0.5f, cy + h * 0.5f), openNow())
     }
-    val currentRect = lerpRect(localSrcRect, draggedFullRect, openVal)
     // 手势协程可跨帧存活。点击与平移要用最新边界，不能沿用首帧尚未测量的尺寸。
-    val hitRect by rememberUpdatedState(currentRect)
-    val panBounds by rememberUpdatedState(fullRect)
-    val endCornerDp = if (dragFrac > 0.01f) srcCornerDp * 0.75f else 4.dp
-    val currentCornerDp = srcCornerDp + (endCornerDp - srcCornerDp) * openClamped
+    val hitRect by rememberUpdatedState(mediaRectNow)
+    SideEffect {
+        transform.media = fullRect
+        transform.viewport = hostSize
+    }
+    // 背景未充分模糊前不显现，避免叠字
+    val latestVeil by rememberUpdatedState(veilNow)
+    val chromeAlphaNow = { smoothstep(0.66f, 0.96f, latestVeil()) }
+    val chromeShown by remember { derivedStateOf { smoothstep(0.66f, 0.96f, latestVeil()) > 0.01f } }
 
     Box(
         modifier = modifier
@@ -360,25 +370,10 @@ public fun MochiLightbox(
                 if (state.activeKey == null) return@pointerInput
                 detectTapGestures(
                     onDoubleTap = { tapOffset ->
-                        scope.launch {
-                            if (zoom.value > 1.05f) {
-                                launch { zoom.animateTo(1f, MochiMotionTokens.Control) }
-                                launch { panX.animateTo(0f, controlPxSpec) }
-                                launch { panY.animateTo(0f, controlPxSpec) }
-                            } else {
-                                val targetZ = MochiLightboxDefaults.DoubleTapZoom
-                                val cx = size.width * 0.5f
-                                val cy = size.height * 0.5f
-                                val tx = ((cx - tapOffset.x) * (targetZ - 1f)).coerceIn(-cx * 0.8f, cx * 0.8f)
-                                val ty = ((cy - tapOffset.y) * (targetZ - 1f)).coerceIn(-cy * 0.6f, cy * 0.6f)
-                                launch { zoom.animateTo(targetZ, MochiMotionTokens.Pop) }
-                                launch { panX.animateTo(tx, controlPxSpec) }
-                                launch { panY.animateTo(ty, controlPxSpec) }
-                            }
-                        }
+                        transform.toggleZoom(tapOffset, reduceMotion)
                     },
                     onTap = { pt ->
-                        if (zoom.value <= 1.02f && !hitRect.contains(pt)) {
+                        if (!transform.zoomed && !hitRect().contains(pt)) {
                             state.dismiss()
                         }
                     },
@@ -394,6 +389,11 @@ public fun MochiLightbox(
                     var dx = dragX.value
                     var dy = dragY.value
                     var dragging = false
+                    var panning = false
+                    var pinched = false
+                    // 手势停住了惯性，或改过缩放和位置，松手后就要收回到允许的范围
+                    var needsRelease = transform.flinging
+                    if (needsRelease) transform.stop()
                     var dragJob: Job? = null
                     var released = false
                     armed = false
@@ -402,7 +402,40 @@ public fun MochiLightbox(
                     try {
                         while (true) {
                             val ev = awaitPointerEvent()
-                            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                            if (ev.changes.count { it.pressed } >= 2) {
+                                if (!pinched) {
+                                    pinched = true
+                                    needsRelease = true
+                                    transform.stop()
+                                    if (dragging) {
+                                        // 拖到一半放下第二根手指：改为缩放，图片回到中间
+                                        dragging = false
+                                        armed = false
+                                        dragJob?.cancel()
+                                        scope.launch {
+                                            launch { dragX.animateTo(0f, controlPxSpec) }
+                                            launch { dragY.animateTo(0f, controlPxSpec) }
+                                        }
+                                    }
+                                }
+                                panning = false
+                                tracker.resetTracking()
+                                val from = ev.calculateCentroid(useCurrent = false)
+                                val to = ev.calculateCentroid(useCurrent = true)
+                                if (from.isSpecified && to.isSpecified) transform.pinch(from, to, ev.calculateZoom())
+                                ev.changes.forEach { it.consume() }
+                                continue
+                            }
+                            // 缩放后抬起任意一根手指，剩下的那根继续平移
+                            val ch = if (pinched) {
+                                ev.changes.firstOrNull { it.pressed }
+                            } else {
+                                ev.changes.firstOrNull { it.id == down.id }
+                            }
+                            if (ch == null) {
+                                ev.changes.forEach { it.consume() }
+                                break
+                            }
                             tracker.addPointerInputChange(ch)
                             val delta = ch.positionChange()
                             if (!ch.pressed) {
@@ -411,22 +444,20 @@ public fun MochiLightbox(
                                     dx += delta.x
                                     dy += delta.y
                                     ch.consume()
+                                } else if (panning) {
+                                    ch.consume()
                                 }
                                 break
                             }
-                            if (zoom.value > 1.02f) {
-                                // 放大态：单指平移浏览细节
-                                if (!dragging && (ch.position - down.position).getDistance() > slop) {
-                                    dragging = true
+                            if (pinched || transform.zoomed) {
+                                if (!panning && (pinched || (ch.position - down.position).getDistance() > slop)) {
+                                    panning = true
+                                    needsRelease = true
+                                    transform.stop()
                                 }
-                                if (dragging) {
+                                if (panning) {
                                     ch.consume()
-                                    val maxPx = (panBounds.width * (zoom.value - 1f) * 0.5f).coerceAtLeast(0f)
-                                    val maxPy = (panBounds.height * (zoom.value - 1f) * 0.5f).coerceAtLeast(0f)
-                                    scope.launch {
-                                        panX.snapTo((panX.value + delta.x).coerceIn(-maxPx, maxPx))
-                                        panY.snapTo((panY.value + delta.y).coerceIn(-maxPy, maxPy))
-                                    }
+                                    if (transform.zoomed) transform.panBy(delta)
                                 }
                             } else {
                                 // 常态：任意方向跟手拖拽关闭
@@ -452,6 +483,7 @@ public fun MochiLightbox(
                         }
                     } catch (e: CancellationException) {
                         dragJob?.cancel()
+                        if (needsRelease) transform.release(Offset.Zero, panDecay, reduceMotion)
                         scope.launch {
                             launch { dragX.animateTo(0f, controlPxSpec) }
                             launch { dragY.animateTo(0f, controlPxSpec) }
@@ -460,7 +492,11 @@ public fun MochiLightbox(
                     }
 
                     dragJob?.cancel()
-                    if (dragging && zoom.value <= 1.02f) {
+                    if (needsRelease) {
+                        val velocity = if (panning) tracker.calculateVelocity() else Velocity.Zero
+                        transform.release(Offset(velocity.x, velocity.y), panDecay, reduceMotion)
+                    }
+                    if (dragging) {
                         if (!released) tracker.resetTracking()
                         val vel = tracker.calculateVelocity()
                         val commit = released && (abs(dy) >= dismissThresholdPx || abs(vel.y) >= flingVelocityPx)
@@ -486,6 +522,7 @@ public fun MochiLightbox(
                 modifier = Modifier
                     .matchParentSize()
                     .graphicsLayer {
+                        val veilAlpha = veilNow()
                         alpha = veilAlpha
                         compositingStrategy = if (veilAlpha in 0.001f..0.999f) {
                             CompositingStrategy.Offscreen
@@ -506,6 +543,7 @@ public fun MochiLightbox(
             modifier = Modifier
                 .matchParentSize()
                 .drawBehind {
+                    val veilAlpha = veilNow()
                     if (veilAlpha > 0.002f) {
                         val c = if (canBlur && backdropLayer.hasLiveSource()) colors.frostedScrimColor else colors.fallbackScrimColor
                         drawRect(c, alpha = veilAlpha)
@@ -514,47 +552,55 @@ public fun MochiLightbox(
         )
 
         // 3. 共享几何插值媒体层
-        val widthDp = with(density) { currentRect.width.coerceAtLeast(1f).toDp() }
-        val heightDp = with(density) { currentRect.height.coerceAtLeast(1f).toDp() }
-        val dynamicShape = MochiRoundedRectangle(currentCornerDp.coerceAtLeast(0.dp))
         Box(
             modifier = Modifier
-                .offset { IntOffset(currentRect.left.roundToInt(), currentRect.top.roundToInt()) }
-                .size(widthDp, heightDp)
-                .graphicsLayer {
-                    val z = zoom.value
-                    scaleX = z
-                    scaleY = z
-                    translationX = panX.value
-                    translationY = panY.value
+                .layout { measurable, constraints ->
+                    val rect = mediaRectNow()
+                    val placeable = measurable.measure(
+                        Constraints.fixed(rect.width.roundToInt().coerceAtLeast(1), rect.height.roundToInt().coerceAtLeast(1)),
+                    )
+                    layout(constraints.maxWidth, constraints.maxHeight) {
+                        placeable.place(rect.left.roundToInt(), rect.top.roundToInt())
+                    }
                 }
-                .clip(dynamicShape),
+                .graphicsLayer {
+                    scaleX = transform.zoom
+                    scaleY = transform.zoom
+                    translationX = transform.panX
+                    translationY = transform.panY
+                    val endCorner = if (dragFractionNow() > 0.01f) srcCornerDp * 0.75f else 4.dp
+                    val corner = srcCornerDp + (endCorner - srcCornerDp) * openNow().coerceIn(0f, 1f)
+                    shape = MochiRoundedRectangle(corner.coerceAtLeast(0.dp))
+                    clip = true
+                },
         ) {
             content(activeShown)
         }
 
-        // 4. 顶栏关闭按钮与底部图注（随拖拽平滑隐去，背景未充分模糊前不显现避免叠字）
-        val chromeAlpha = smoothstep(0.66f, 0.96f, veilAlpha)
-        if (chromeAlpha > 0.01f) {
+        // 4. 顶栏关闭按钮与底部图注（随拖拽平滑隐去）
+        if (chromeShown) {
+            val closeLabel = stringResource(MochiString.Close)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
-                    .graphicsLayer { alpha = chromeAlpha },
+                    .graphicsLayer { alpha = chromeAlphaNow() },
                 horizontalArrangement = Arrangement.End,
             ) {
                 Box(
                     modifier = Modifier
                         .size(44.dp)
+                        .mochiPressDeform()
+                        .mochiFocusRing(CircleShape)
                         .clip(CircleShape)
                         .background(colors.chromeContainerColor, CircleShape)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
+                            indication = mochiPressIndication(CircleShape, overlay = colors.chromeContentColor.copy(alpha = 0.12f)),
                             role = Role.Button,
                         ) { state.dismiss() }
-                        .semantics { contentDescription = "关闭图片查看器" }
+                        .semantics { contentDescription = closeLabel }
                         .drawBehind {
                             val r = 6.dp.toPx()
                             val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
@@ -583,7 +629,7 @@ public fun MochiLightbox(
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 20.dp, vertical = 20.dp)
-                        .graphicsLayer { alpha = chromeAlpha },
+                        .graphicsLayer { alpha = chromeAlphaNow() },
                     contentAlignment = Alignment.Center,
                 ) {
                     CompositionLocalProvider(LocalContentColor provides colors.chromeContentColor) {
