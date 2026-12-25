@@ -41,13 +41,8 @@ import ui.feice.mochi.effect.glass.GlassScroll
 import ui.feice.mochi.effect.glass.MochiBackdrop
 import ui.feice.mochi.effect.glass.MochiLayerBackdrop
 
-private const val HighCaptureScale = 0.65f
-private const val FastCaptureScale = 0.50f
 private const val MaxBitmapDim = 2048
 private const val BandHaloDp = 36f
-private const val DownscaleThresholdNs = 3_500_000L
-private const val UpscaleThresholdNs = 1_800_000L
-private const val SlowFrameSkipThresholdNs = 4_000_000L
 
 /**
  * 仅向 `WebView` 传入软件 `Canvas`（`isHardwareAccelerated == false`）的 Vulkan 安全实时背景源控制器：
@@ -73,12 +68,10 @@ internal class BrowserWebBackdropController(val backdrop: MochiBackdrop, private
 
     private var hasError: Boolean = false
     private var isFullscreen: Boolean = false
+    private val policy = WebCapturePolicy()
     private var frameScheduled: Boolean = false
     private var glassScrolling: Boolean = false
     private var isCapturingSoftware: Boolean = false
-    private var skippedSlowFrame: Boolean = false
-    private var captureScale: Float = HighCaptureScale
-    private var lastDrawDurationNs: Long = 0L
 
     private var scrollX: Int = 0
     private var scrollY: Int = 0
@@ -96,16 +89,10 @@ internal class BrowserWebBackdropController(val backdrop: MochiBackdrop, private
     private val choreographer = Choreographer.getInstance()
     private val drawTick = mutableIntStateOf(0)
 
-    private val frameCallback = Choreographer.FrameCallback {
+    private val frameCallback = Choreographer.FrameCallback { frameTimeNanos ->
         frameScheduled = false
         if (!enabled) return@FrameCallback
-        if (lastDrawDurationNs > SlowFrameSkipThresholdNs && !skippedSlowFrame) {
-            skippedSlowFrame = true
-            scheduleFrameCapture()
-            return@FrameCallback
-        }
-        skippedSlowFrame = false
-        captureNow()
+        if (policy.shouldCapture(frameTimeNanos)) captureNow() else postFrame()
     }
 
     private val settleTask = Runnable { onSettle() }
@@ -127,7 +114,7 @@ internal class BrowserWebBackdropController(val backdrop: MochiBackdrop, private
 
     private fun onSettle() {
         // 先完成高清帧捕获再调用 GlassScroll.end()，确保 LiquidNode 唤醒烘焙静态金字塔时最新清晰快照已就绪
-        if (enabled) captureNow()
+        if (enabled) captureNow(settled = true)
         if (glassScrolling) {
             glassScrolling = false
             GlassScroll.end()
@@ -205,8 +192,7 @@ internal class BrowserWebBackdropController(val backdrop: MochiBackdrop, private
         scrollX = 0
         scrollY = 0
         lastProgress = 0
-        captureScale = HighCaptureScale
-        lastDrawDurationNs = 0L
+        policy.reset()
         if (!enabled) return
         invalidateConsumers(updateTick = true)
         notifyContentChanged(followUpMs = 48L, immediate = false)
@@ -244,7 +230,11 @@ internal class BrowserWebBackdropController(val backdrop: MochiBackdrop, private
         if (isCapturingSoftware || !enabled) return
         // onDraw 也会由 CSS 动画触发；只有 WebView 的滚动偏移变化才进入运动档。
         onScrollChanged(sx, sy)
-        scheduleFrameCapture()
+        postFrame()
+    }
+
+    fun onTouch() {
+        policy.onTouch(SystemClock.uptimeMillis() * 1_000_000L)
     }
 
     fun onScrollChanged(sx: Int, sy: Int) {
@@ -260,12 +250,18 @@ internal class BrowserWebBackdropController(val backdrop: MochiBackdrop, private
     }
 
     private fun scheduleFrameCapture() {
+        policy.requestNow()
+        postFrame()
+    }
+
+    private fun postFrame() {
         if (!enabled || frameScheduled) return
         frameScheduled = true
         choreographer.postFrameCallback(frameCallback)
     }
 
-    private fun captureNow(): Boolean {
+    /** @param settled 画面刚停稳，只画这一帧，始终用高清档。 */
+    private fun captureNow(settled: Boolean = false): Boolean {
         val wv = webView ?: return false
         val viewW = wv.width
         val viewH = wv.height
@@ -274,7 +270,7 @@ internal class BrowserWebBackdropController(val backdrop: MochiBackdrop, private
         val topBarH = topBarHeightPx.coerceAtLeast(0)
         val capDocH = (topBarH + viewH).coerceAtLeast(1)
         val maxDim = max(viewW, capDocH).coerceAtLeast(1)
-        val effScale = min(captureScale, MaxBitmapDim.toFloat() / maxDim.toFloat())
+        val effScale = min(if (settled) WebCapturePolicy.HighScale else policy.scale, MaxBitmapDim.toFloat() / maxDim.toFloat())
         val bmpW = ceil(viewW * effScale).toInt().coerceIn(1, MaxBitmapDim)
         val bmpH = ceil(capDocH * effScale).toInt().coerceIn(1, MaxBitmapDim)
 
@@ -363,12 +359,7 @@ internal class BrowserWebBackdropController(val backdrop: MochiBackdrop, private
 
         if (!ok) return false
 
-        lastDrawDurationNs = drawNs
-        if (drawNs > DownscaleThresholdNs && captureScale > FastCaptureScale) {
-            captureScale = FastCaptureScale
-        } else if (drawNs in 1L..<UpscaleThresholdNs && !useBands && captureScale < HighCaptureScale) {
-            captureScale = HighCaptureScale
-        }
+        if (!settled) policy.onDrawn(drawNs)
 
         slot.alignedCapX = alignedCapX
         slot.alignedCapY = alignedCapY
@@ -418,7 +409,6 @@ internal class BrowserWebBackdropController(val backdrop: MochiBackdrop, private
             choreographer.removeFrameCallback(frameCallback)
             frameScheduled = false
         }
-        skippedSlowFrame = false
         handler.removeCallbacks(settleTask)
         if (glassScrolling) {
             glassScrolling = false

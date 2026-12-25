@@ -124,6 +124,7 @@ internal class MochiNestedWebView(context: Context) :
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent?): Boolean {
+        backdropController?.onTouch()
         if (event == null) return false
         val action = event.actionMasked
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP) {
