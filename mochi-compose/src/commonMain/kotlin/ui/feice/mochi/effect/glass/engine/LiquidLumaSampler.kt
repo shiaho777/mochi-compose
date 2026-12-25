@@ -59,6 +59,12 @@ internal expect object WindowLumaCopy {
         coordinates: LayoutCoordinates,
     )
 
+    /** 已有的取样结果是否就是当前画面。 */
+    fun isCurrent(view: HostView): Boolean
+
+    /** 画面没有变化时挂起，直到窗口再次绘制。无法得知绘制时机的平台立即返回。 */
+    suspend fun awaitChange(view: HostView)
+
     fun requestColor(view: HostView, rect: IntRect, target: BackdropSampler)
 }
 

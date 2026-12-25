@@ -51,6 +51,9 @@ internal actual object WindowLumaCopy {
     /** 静止后最小复制间隔：拉宽节流阈值，避免 1Hz 偶发重绘反复触发 PixelCopy 造成微卡顿 */
     const val ReuseMs = 1200L
 
+    /** 画面一直在动（加载圈、视频）时等不到停手，缩略图最多沿用这么久，之后照样重新复制 */
+    private const val MaxStaleMs = 2400L
+
     /** 转场结束后的尾帧稳定期：确保旧页残影退场、新页首帧落稳后再发起首次 PixelCopy */
     const val PostMotionSettleMs = 180L
 
@@ -92,6 +95,7 @@ internal actual object WindowLumaCopy {
                     s.pending.clear()
                 }
             }
+            s.signal.notifyFrame()
         }
     }
 
@@ -126,12 +130,14 @@ internal actual object WindowLumaCopy {
         var copiedAt = 0L
         var lastDrawAt = 0L
         val copyRect = Rect()
+        val signal = FrameSignal()
 
         // 用弱引用持有 DecorView：DecorView.mWindow 强引用回 Window，强引用会形成 WeakHashMap Value→Key 环导致 Activity 永不释放
         var observedRef: WeakReference<View>? = null
         val onDraw = ViewTreeObserver.OnDrawListener {
             frames++
             lastDrawAt = SystemClock.uptimeMillis()
+            signal.notifyFrame()
         }
         val attachListener = object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) = Unit
@@ -152,6 +158,7 @@ internal actual object WindowLumaCopy {
                     lastDrawAt = 0L
                     pixelsValid = false
                 }
+                signal.notifyFrame()
             }
         }
 
@@ -204,6 +211,27 @@ internal actual object WindowLumaCopy {
         enqueue(native, Pending(rect.left, rect.top, rect.right, rect.bottom, 0, 0, 0, 0, lumaTarget = null, colorTarget = target))
     }
 
+    actual fun isCurrent(view: HostView): Boolean {
+        val s = stateOf(view) ?: return false
+        return synchronized(s.lock) { s.pixelsValid && !s.inFlight && s.copiedFrames == s.frames }
+    }
+
+    actual suspend fun awaitChange(view: HostView) {
+        val s = stateOf(view) ?: return
+        if (isCurrent(view)) s.signal.await()
+    }
+
+    // 弹窗有自己的窗口，它移动时主窗口不会重绘，不能等主窗口的信号，保持定时取样
+    private fun stateOf(view: HostView): State? {
+        val native = view.nativeView
+        val s = native.context.activity()?.window?.let { states[it] } ?: return null
+        return s.takeIf { it.observedRef?.get() === native.rootView }
+    }
+
+    /** 画面没变、刚复制过，或画面还在动但缩略图不算太旧时，沿用已有的缩略图。 */
+    internal fun canReuseCopy(unchanged: Boolean, sinceCopy: Long, sinceDraw: Long): Boolean =
+        unchanged || sinceCopy < ReuseMs || (sinceDraw < IdleSettleMs && sinceCopy < MaxStaleMs)
+
     private fun enqueue(view: View, job: Pending) {
         if (motionActive || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val window = view.context.activity()?.window ?: return
@@ -247,9 +275,12 @@ internal actual object WindowLumaCopy {
             if (!s.pixelsValid && lastMotion > 0L && now - lastMotion < PostMotionSettleMs) {
                 return
             }
-            val waitingSettle = s.pixelsValid && s.lastDrawAt > 0L && now - s.lastDrawAt < IdleSettleMs
             val fresh = s.pixelsValid && bmp != null && !bmp.isRecycled && bmp.width == tw && bmp.height == th &&
-                (s.copiedFrames == s.frames || now - s.copiedAt < ReuseMs || waitingSettle)
+                canReuseCopy(
+                    unchanged = s.copiedFrames == s.frames,
+                    sinceCopy = now - s.copiedAt,
+                    sinceDraw = if (s.lastDrawAt > 0L) now - s.lastDrawAt else Long.MAX_VALUE,
+                )
             if (s.inFlight) {
                 s.pending += job
                 return

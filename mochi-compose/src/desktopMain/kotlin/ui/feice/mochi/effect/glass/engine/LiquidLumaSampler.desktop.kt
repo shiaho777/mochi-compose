@@ -105,6 +105,10 @@ internal actual object WindowLumaCopy {
         target.luma = window.sample(entry, area, exclude, tint)?.luma
     }
 
+    actual fun isCurrent(view: HostView): Boolean = false
+
+    actual suspend fun awaitChange(view: HostView) = Unit
+
     actual fun requestColor(view: HostView, rect: IntRect, target: BackdropSampler) {
         if (target.isReleased) return
         target.average = null

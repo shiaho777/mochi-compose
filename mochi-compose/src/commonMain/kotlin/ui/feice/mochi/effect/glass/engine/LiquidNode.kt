@@ -171,6 +171,9 @@ internal class LiquidFrame {
     }
 }
 
+/** 平滑后的亮度离取样值这么近，就算已经稳定 */
+private const val LumaSettled = 0.004f
+
 /** 静态档金字塔每 pt 取样分辨率 */
 private const val BackScale = 0.5f
 
@@ -2236,7 +2239,7 @@ private class LiquidGlassNode(
         return { drawLayer(layer) }
     }
 
-    /** 自适应：停手后每 400ms 轮询一次（由 WindowLumaCopy 进一步防抖节流） */
+    /** 自适应：停手后每 400ms 取样一次（由 WindowLumaCopy 进一步防抖节流）；画面静止且结果稳定后挂起，窗口再次绘制才继续 */
     private fun syncAdaptive(dark: Boolean, adaptive: Boolean) {
         if (!hasBaseDark) {
             hasBaseDark = true
@@ -2263,6 +2266,7 @@ private class LiquidGlassNode(
         if (adaptJob?.isActive == true) return
         adaptJob = coroutineScope.launch {
             val s = sampler ?: LiquidLumaSampler().also { sampler = it }
+            var settledRounds = 0
             while (isActive) {
                 delay(400)
                 val entry = navEntry
@@ -2277,6 +2281,7 @@ private class LiquidGlassNode(
                 ) {
                     continue
                 }
+                val current = WindowLumaCopy.isCurrent(view)
                 s.request(view, lumaOuter, lumaInner, face, requireLayoutCoordinates())
                 val luma = s.luma ?: continue
                 val prev = smoothed
@@ -2297,6 +2302,12 @@ private class LiquidGlassNode(
                     adaptDark = if (next == baseDark) null else next
                     onAdapt(adaptDark)
                     invalidateDraw()
+                }
+                // 取样在后台完成，要连续两轮都没有变化，才能确定读到的是最终结果
+                settledRounds = if (current && abs(sm - luma) < LumaSettled) settledRounds + 1 else 0
+                if (settledRounds >= 2) {
+                    settledRounds = 0
+                    WindowLumaCopy.awaitChange(view)
                 }
             }
         }
