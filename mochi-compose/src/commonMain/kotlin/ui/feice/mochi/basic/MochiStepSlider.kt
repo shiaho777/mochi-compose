@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -29,6 +30,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -38,10 +40,14 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import kotlinx.coroutines.CoroutineScope
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.ControlSmoothing
+import ui.feice.mochi.basic.parts.DragCatchUp
+import ui.feice.mochi.basic.parts.sliderFocus
+import ui.feice.mochi.basic.parts.sliderKeys
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
@@ -117,6 +123,7 @@ public fun MochiStepSlider(
     val currentHaptics by rememberUpdatedState(haptics)
     val motion = remember { StepSliderMotion(value.coerceIn(0, n - 1).toFloat()) }
     val press = remember { MochiSpringState(0f) }
+    val scope = rememberCoroutineScope()
     val reduce = mochiReduceMotion()
     var pressed by remember { mutableStateOf(false) }
     val current by rememberUpdatedState(value)
@@ -139,7 +146,9 @@ public fun MochiStepSlider(
             .height(MochiStepSliderDefaults.Height)
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(value.coerceIn(0, n - 1).toFloat(), 0f..(n - 1).toFloat(), n - 2)
-                if (enabled) {
+                if (!enabled) {
+                    disabled()
+                } else {
                     setProgress { target ->
                         if (!target.isNaN()) {
                             val next = target.roundToInt().coerceIn(0, n - 1)
@@ -150,11 +159,19 @@ public fun MochiStepSlider(
                     }
                 }
             }
+            .sliderFocus(enabled, inset = 0.dp)
+            .sliderKeys(
+                enabled = enabled,
+                rtl = rtl,
+                divisions = n - 1,
+                fraction = { current.coerceIn(0, n - 1) / (n - 1f) },
+                onMove = { change((it * (n - 1)).roundToInt()) },
+            )
             .then(
                 if (!enabled) {
                     Modifier
                 } else {
-                    Modifier.pointerInput(n, rtl) {
+                    Modifier.pointerInput(n, rtl, reduce) {
                         val pad = MochiStepSliderDefaults.Padding.toPx()
                         fun fraction(x: Float): Float {
                             val h = size.height - pad * 2f
@@ -193,6 +210,7 @@ public fun MochiStepSlider(
                                         }
                                         if (abs(dx) > viewConfiguration.touchSlop) {
                                             claimed = true
+                                            motion.grab(fraction(c.position.x), scope, reduce)
                                         }
                                     }
                                     if (claimed) {
@@ -276,6 +294,7 @@ private val SnapSpring = spring<Float>(dampingRatio = 0.62f, stiffness = 420f, v
 internal class StepSliderMotion(initial: Float) {
     private val position = MochiSpringState(initial)
     private var drag by mutableFloatStateOf(Float.NaN)
+    private val catchUp = DragCatchUp()
     private var dragging = false
     private var releaseSpeed = 0f
 
@@ -283,7 +302,14 @@ internal class StepSliderMotion(initial: Float) {
     var gesture by mutableIntStateOf(0)
         private set
 
-    val value: Float get() = if (drag.isNaN()) position.value else drag
+    val value: Float get() = if (drag.isNaN()) position.value else drag + catchUp.offset
+
+    /** 从远处接手：手指位置立即生效，拇指用很短的时间追上。 */
+    fun grab(step: Float, scope: CoroutineScope, reduce: Boolean) {
+        val gap = value - step
+        dragTo(step)
+        catchUp.begin(gap, scope, reduce)
+    }
 
     fun dragTo(step: Float) {
         if (!dragging) {
@@ -295,6 +321,9 @@ internal class StepSliderMotion(initial: Float) {
 
     fun release(stepsPerSecond: Float) {
         dragging = false
+        // 还没追上就松手时，从画面上的位置继续
+        if (!drag.isNaN()) drag += catchUp.offset
+        catchUp.clear()
         // 限制高速甩动的动能，按当前弹簧的刚度折算，避免越过相邻档位。
         val limit = sqrt(SnapSpring.stiffness)
         releaseSpeed = stepsPerSecond.coerceIn(-limit, limit)

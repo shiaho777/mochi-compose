@@ -141,6 +141,7 @@ MochiStepSlider(
 
 - **同心三层结构**：外层为实色胶囊容器（高 `56dp`，默认无外阴影），内层主色填充段从左端铺至旋钮右缘（四周内缩 `Padding` `8dp`），白色圆形旋钮嵌在填充段右端并留出 `ThumbRing`（`4dp`）宽的主色外圈；外胶囊、填充段与旋钮三者同心。
 - 每一档显示一个圆点。点击可以直接选中最近的一档，拖动时每经过一档就调用一次 `onValueChange`。
+- **键盘**：`MochiSlider` 和 `MochiStepSlider` 用左右方向键调节，`MochiVerticalSlider` 用上下方向键。Page Up / Page Down 走大约十分之一，Home / End 到两端。
 - **档位文案搭配**：需要展示当前档位名称时，可在滑条上方放置标题行，右侧档位名称使用主题主色，用 `MochiBlurText` 在切换时模糊过渡。
 
 ### MochiStepSlider 参数

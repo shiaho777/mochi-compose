@@ -108,3 +108,4 @@ Above `MochiIntensitySliderDefaults.HighFrom` (`0.5f`), high-intensity effects r
 - **Tap and drag**: Uses `MochiMotionTokens.Control` for taps, external updates, and step changes, retaining velocity across rapid updates. Continuous dragging tracks the finger directly. The thumb grows to `32/28` on `PressDown` and springs back on `PressRelease`.
 - **Detent snapping and haptics**: Continuous sliders play a tick haptic when crossing `detent` or hitting `0f` / `1f`, and snap magnetically within `2.5%` of `detent`. Stepped sliders play a tick haptic on every stop change.
 - **Accessibility**: Publishes `0f..1f` progress-bar semantics with `setProgress` support, reporting `stops - 2` interior steps when stepped.
+- **Keyboard**: Left and right arrow keys adjust the value, Page Up / Page Down moves about a tenth of the range, and Home / End goes to either end.

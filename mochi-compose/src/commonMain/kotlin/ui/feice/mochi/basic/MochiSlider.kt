@@ -47,6 +47,8 @@ import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.drawG2Capsule
 import ui.feice.mochi.basic.parts.drawPillThumb
+import ui.feice.mochi.basic.parts.sliderFocus
+import ui.feice.mochi.basic.parts.sliderKeys
 import ui.feice.mochi.effect.elastic.MochiFollowSpring
 import ui.feice.mochi.effect.elastic.jellyCrossScale
 import ui.feice.mochi.effect.elastic.jellyStretch
@@ -262,6 +264,17 @@ public fun MochiSlider(
                         }
                     }
                 }
+                .sliderFocus(enabled && !zeroSpan, inset = 6.dp)
+                .sliderKeys(
+                    enabled = enabled && !zeroSpan,
+                    rtl = rtl,
+                    divisions = if (steps > 0) steps + 1 else 0,
+                    fraction = { currentFraction },
+                    onMove = { f ->
+                        currentOnChange((range.start + f * (range.endInclusive - range.start)).coerceIn(range.start, range.endInclusive))
+                    },
+                    onFinished = { currentOnFinished?.invoke() },
+                )
                 .pointerInput(enabled, rtl) {
                     if (!enabled) return@pointerInput
                     val dirSign = if (rtl) -1f else 1f

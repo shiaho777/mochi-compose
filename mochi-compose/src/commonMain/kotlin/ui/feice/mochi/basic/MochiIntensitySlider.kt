@@ -5,8 +5,6 @@ package ui.feice.mochi.basic
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -41,10 +39,12 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
@@ -55,9 +55,13 @@ import kotlin.random.Random
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.ControlSmoothing
+import ui.feice.mochi.basic.parts.DragCatchUp
 import ui.feice.mochi.basic.parts.mochiPointerInput
+import ui.feice.mochi.basic.parts.sliderFocus
+import ui.feice.mochi.basic.parts.sliderKeys
 import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.navigation.LocalMochiNavEntry
 import ui.feice.mochi.navigation.LocalMochiNavigator
@@ -129,6 +133,7 @@ private fun IntensityTrack(
     val currentCleanValue by rememberUpdatedState(cleanValue)
     val change by rememberUpdatedState(onValueChange)
     val pos = remember { Animatable(snap(cleanValue, stops)) }
+    val catchUp = remember { DragCatchUp() }
     val thumbScale = remember { Animatable(1f) }
     var dragging by remember { mutableStateOf(false) }
     val fx = remember { HighEffects() }
@@ -146,7 +151,7 @@ private fun IntensityTrack(
         }
         last[0] = cleanValue
         if (!dragging) {
-            if (reduce) pos.snapTo(snap(cleanValue, stops)) else pos.animateTo(snap(cleanValue, stops), tween(300, easing = MotionEasing))
+            if (reduce) pos.snapTo(snap(cleanValue, stops)) else pos.animateTo(snap(cleanValue, stops), MochiMotionTokens.Control)
         }
     }
     // 高值且组件在窗口可见时持续流动；回到 HighFrom 以下、爆散放完、被遮盖或滚出屏幕就停
@@ -186,13 +191,23 @@ private fun IntensityTrack(
             }
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(cleanValue, 0f..1f, steps = if (stops >= 2) stops - 2 else 0)
-                if (enabled) {
+                if (!enabled) {
+                    disabled()
+                } else {
                     setProgress { target ->
                         if (!target.isNaN()) change(snap(target.coerceIn(0f, 1f), stops))
                         true
                     }
                 }
             }
+            .sliderFocus(enabled, inset = 0.dp)
+            .sliderKeys(
+                enabled = enabled,
+                rtl = rtl,
+                divisions = if (stops >= 2) stops - 1 else 0,
+                fraction = { currentCleanValue },
+                onMove = { change(it) },
+            )
             .then(
                 if (!enabled) {
                     Modifier
@@ -217,17 +232,24 @@ private fun IntensityTrack(
                             return if (stops == 0 && detent != null && abs(f - detent) < DetentPull) detent else f
                         }
 
+                        // 接手后的第一次移动可能离拇指很远，让拇指追上来
+                        var grabbing = false
+
                         fun move(f: Float) {
-                            // 分档时每换一档滑 0.15s（Codex 拖动时的时长）；无级时跟手
+                            // 分档时用弹簧换档，连续改档保留速度；无级时跟手
                             if (stops >= 2 && !reduce) {
-                                scope.launch { pos.animateTo(f, tween(150, easing = MotionEasing)) }
+                                scope.launch { pos.animateTo(f, MochiMotionTokens.Control) }
                             } else {
+                                if (grabbing) {
+                                    grabbing = false
+                                    catchUp.begin(pos.value + catchUp.offset - f, scope, reduce)
+                                }
                                 scope.launch(start = CoroutineStart.UNDISPATCHED) { pos.snapTo(f) }
                             }
                         }
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
-                            if (!reduce) scope.launch { thumbScale.animateTo(PressedScale, PressSpring) }
+                            if (!reduce) scope.launch { thumbScale.animateTo(PressedScale, MochiMotionTokens.PressDown) }
                             var claimed = false
                             var released = false
                             var lastPos = down.position
@@ -296,6 +318,7 @@ private fun IntensityTrack(
                                         if (abs(dx) > viewConfiguration.touchSlop) {
                                             claimed = true
                                             dragging = true
+                                            grabbing = true
                                             handleDragStep(fraction(c.position.x))
                                             c.consume()
                                         }
@@ -307,7 +330,7 @@ private fun IntensityTrack(
                             } finally {
                                 dragging = false
                                 scope.launch {
-                                    if (reduce) thumbScale.snapTo(1f) else thumbScale.animateTo(1f, ReleaseSpring)
+                                    if (reduce) thumbScale.snapTo(1f) else thumbScale.animateTo(1f, MochiMotionTokens.PressRelease)
                                 }
                             }
                             if (released && !claimed) {
@@ -318,10 +341,8 @@ private fun IntensityTrack(
                                 scope.launch {
                                     if (reduce) {
                                         pos.snapTo(target)
-                                    } else if (stops >= 2) {
-                                        pos.animateTo(target, tween(150, easing = MotionEasing))
                                     } else {
-                                        pos.animateTo(target, tween(300, easing = MotionEasing))
+                                        pos.animateTo(target, MochiMotionTokens.Control)
                                     }
                                 }
                                 change(target)
@@ -354,7 +375,7 @@ private fun IntensityTrack(
                     frame
                     if (w <= 0f || trackPath == null || borderPath == null) return@onDrawBehind
                     val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
-                    val p = pos.value.coerceIn(0f, 1f)
+                    val p = (pos.value + catchUp.offset).coerceIn(0f, 1f)
                     val isRtl = layoutDirection == LayoutDirection.Rtl
                     val cx = if (isRtl) left + w - inset - (w - inset * 2f) * p else left + inset + (w - inset * 2f) * p
                     val h = high(p)
@@ -739,15 +760,9 @@ private const val DetentPullOut = 0.033f
 /** 按下时拇指 28 → 32 */
 private const val PressedScale = 32f / 28f
 
-/** Codex：cubic-bezier(.23, 1, .32, 1) */
-private val MotionEasing = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
 private val StarEasing = CubicBezierEasing(0.45f, 0f, 0.55f, 1f)
 private val BurstEasing = CubicBezierEasing(0.25f, 1f, 0.5f, 1f)
 private val RevealEasing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
-
-// framer-motion 弹簧：按下 stiffness 420 / damping 38，松开 220 / 26（mass 1），换成阻尼比
-private val PressSpring = spring<Float>(dampingRatio = 38f / (2f * kotlin.math.sqrt(420f)), stiffness = 420f)
-private val ReleaseSpring = spring<Float>(dampingRatio = 26f / (2f * kotlin.math.sqrt(220f)), stiffness = 220f)
 
 internal const val HIGH_FIELD_AGSL = """
 uniform float2 uOrigin;

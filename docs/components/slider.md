@@ -141,6 +141,7 @@ MochiStepSlider(
 
 - **Concentric three-layer capsule**: Renders a `56dp`-tall solid outer capsule (with no outer drop shadow by default), an inner fill segment inset by `Padding` (`8dp`) that extends from the start to the right edge of the thumb, and a white circular thumb framed by a `ThumbRing` (`4dp`) ring of the fill color, keeping the outer shell, fill, and thumb concentric.
 - Each step has a dot. Tap to choose the nearest step. While dragging, `onValueChange` is called at each step.
+- **Keyboard**: Use the left and right arrow keys for `MochiSlider` and `MochiStepSlider`, and up and down for `MochiVerticalSlider`. Page Up / Page Down moves about a tenth of the range. Home / End goes to either end.
 - **Pairing with level labels**: To display the active level name, place a header row above the slider and render the level text in the primary color with `MochiBlurText` so it blur-crossfades when the level changes.
 
 ### MochiStepSlider parameters

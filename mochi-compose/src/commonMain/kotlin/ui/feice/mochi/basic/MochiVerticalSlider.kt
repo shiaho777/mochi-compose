@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.layout
@@ -15,6 +17,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.basic.parts.sliderKeys
 import ui.feice.mochi.utils.MochiHapticProfile
 
 /** 纵向滑块的默认尺寸。 */
@@ -55,12 +58,24 @@ public fun MochiVerticalSlider(
     gel: Float = 0.6f,
     hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
 ) {
+    val span = valueRange.endInclusive - valueRange.start
+    val currentValue by rememberUpdatedState(value)
     // 旋转整套局部坐标，拖动方向判断、点击范围和拇指用同一条轴。竖向的大小方向与文字方向无关。
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, LocalMochiHostControls provides null) {
         MochiSlider(
             value = value,
             onValueChange = onValueChange,
             modifier = modifier
+                // 焦点在内部的滑块上，上下键由这里接住
+                .sliderKeys(
+                    enabled = enabled && span.isFinite() && span > 0f,
+                    rtl = false,
+                    divisions = if (steps > 0) steps + 1 else 0,
+                    fraction = { ((currentValue - valueRange.start) / span).let { if (it.isNaN()) 0f else it.coerceIn(0f, 1f) } },
+                    onMove = { onValueChange((valueRange.start + it * span).coerceIn(valueRange.start, valueRange.endInclusive)) },
+                    vertical = true,
+                    onFinished = onValueChangeFinished,
+                )
                 .width(MochiVerticalSliderDefaults.Width)
                 .height(MochiVerticalSliderDefaults.Height)
                 .layout { measurable, constraints ->
