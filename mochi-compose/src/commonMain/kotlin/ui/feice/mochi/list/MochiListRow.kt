@@ -99,10 +99,16 @@ import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.rememberCapBand
 
+/** 系统字号放大到这个倍数后，标题可以换行，避免只剩一两个字 */
+private const val LargeFontScale = 1.3f
+
+/** 标题能换行时，行尾文字最多占整行的比例 */
+private const val LargeFontValueWidth = 0.38f
+
 /**
  * 列表里的一行，放在 `MochiListSection` 里使用。可以显示图标、标题、说明和行尾的值或控件。
  *
- * 标题只显示一行，放不下时省略；[subtitle] 最多两行。简短的数量或状态放 [value]，需要补充说明时才用 [subtitle]。
+ * 标题只显示一行，放不下时省略；系统字号放大到 1.3 倍及以上时，标题和 [value] 最多两行。[subtitle] 最多两行。简短的数量或状态放 [value]，需要补充说明时才用 [subtitle]。
  * 行尾放开关时，把 [ui.feice.mochi.basic.MochiSwitch] 传给 [trailing]。纯文字的操作行用 [MochiListButton]。
  *
  * ```kotlin
@@ -314,6 +320,7 @@ internal fun ListRowImpl(
     // 展开行里的子行：跟着展开 / 收起淡入淡出（见 MochiListDisclosure）
     val disclosureFade = LocalListDisclosureFade.current
     val titleColor = (if (destructive) colors.destructive else colors.content).copy(alpha = alpha)
+    val titleLines = if (density.fontScale >= LargeFontScale) 2 else 1
     Layout(
         modifier = modifier
             .layoutId(info)
@@ -368,7 +375,7 @@ internal fun ListRowImpl(
                         title,
                         style = titleStyle,
                         color = titleColor,
-                        maxLines = 1,
+                        maxLines = titleLines,
                         modifier = Modifier.weight(1f, fill = false),
                     )
                 } else {
@@ -379,7 +386,7 @@ internal fun ListRowImpl(
                                 title,
                                 style = titleStyle,
                                 color = titleColor,
-                                maxLines = 1,
+                                maxLines = titleLines,
                             )
                         } else {
                             Row {
@@ -391,7 +398,7 @@ internal fun ListRowImpl(
                                         title,
                                         style = titleStyle,
                                         color = titleColor,
-                                        maxLines = 1,
+                                        maxLines = titleLines,
                                         modifier = Modifier.weight(1f, fill = false),
                                     )
                                     if (titleTrailing != null) {
@@ -451,6 +458,7 @@ internal fun ListRowImpl(
                     style = body,
                     color = colors.secondary.copy(alpha = alpha),
                     modifier = Modifier.layoutId(ListRowSlot.Value).widthIn(max = 168.dp),
+                    maxLines = titleLines,
                 )
             }
             if (loading) {
@@ -497,8 +505,9 @@ internal fun ListRowImpl(
         var tallestTail = 0
         for (i in 0 until tailCount) {
             val m = measurables[i + 1]
-            val p = m.measure(loose)
             val slot = m.layoutId as ListRowSlot
+            val limitValue = titleLines > 1 && slot == ListRowSlot.Value
+            val p = m.measure(if (limitValue) loose.copy(maxWidth = (width * LargeFontValueWidth).roundToInt()) else loose)
             if (extraTailPlaceables != null) {
                 extraTailPlaceables[i] = p
                 extraTailSlots!![i] = slot

@@ -232,7 +232,7 @@ MochiListRow(
 
 行尾各插槽按 `value` → `loading` → `trailing` → `checked` → `chevron` 顺序在右侧从左往右排列，整体距卡片右边缘固定 `16dp`（`RowPadding`），与左侧正文保持至少 `16dp` 间距，相邻行尾元素之间留 `8dp`：
 
-- **行尾内容**：`value` 与标题同一行，太长时省略。箭头、对勾、加载图标和自定义控件在整行里垂直居中。
+- **行尾内容**：`value` 与标题同一行，太长时省略；系统字号放大到 1.3 倍及以上时，标题和 `value` 各自最多两行。箭头、对勾、加载图标和自定义控件在整行里垂直居中。
 - **颜色**：用 `MochiListColors` 修改单个列表。用 `LocalMochiControlPalette` 的 `listDivider` 和 `listChevron` 统一修改分隔线和箭头。
 
 ### 滑块行与文字操作行
@@ -383,7 +383,7 @@ MochiListPickerRow(
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `title` | `String` | 必填 | 主标题，单行超出省略 |
+| `title` | `String` | 必填 | 主标题，单行超出省略；系统字号放大到 1.3 倍及以上时最多两行 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符 |
 | `onClick` | `(() -> Unit)?` | `null` | 点击回调；为 `null` 时不响应点击且无按下高亮 |
 | `subtitle` | `String?` | `null` | 副标题，最多显示两行 |

@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -26,6 +27,7 @@ import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.limitScaledFont
 
 /** 头像的默认尺寸和颜色。 */
 public object MochiAvatarDefaults {
@@ -114,8 +116,10 @@ public fun MochiAvatar(
     contentColor: Color = Color.White,
 ) {
     val bodyStyle = MochiTheme.textStyles.body
-    val initialsStyle = remember(bodyStyle, size) {
-        bodyStyle.copy(fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.SemiBold)
+    val density = LocalDensity.current
+    val initialsStyle = remember(bodyStyle, size, density) {
+        // 圆圈大小固定，字号只跟着圆圈走
+        bodyStyle.copy(fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.SemiBold).limitScaledFont(size * 0.4f, density)
     }
     MochiAvatar(modifier, size) {
         Box(Modifier.matchParentSize().background(background))
@@ -148,7 +152,10 @@ public fun MochiAvatarGroup(
     val extra = initials.size - shown.size
     val ring = 2.dp
     val footnoteStyle = MochiTheme.textStyles.footnote
-    val extraStyle = remember(footnoteStyle) { footnoteStyle.copy(fontWeight = FontWeight.SemiBold) }
+    val density = LocalDensity.current
+    val extraStyle = remember(footnoteStyle, size, density) {
+        footnoteStyle.copy(fontWeight = FontWeight.SemiBold).limitScaledFont(size * 0.42f, density)
+    }
     Layout(
         content = {
             shown.forEach { MochiAvatar(it, Modifier.border(ring, borderColor, CircleShape), size = size) }

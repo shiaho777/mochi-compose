@@ -8,6 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import ui.feice.mochi.basic.MochiMeasuredText
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
@@ -26,8 +27,8 @@ internal fun ListText(text: String, color: Color, style: TextStyle, modifier: Mo
 }
 
 @Composable
-internal fun ListBlurText(text: String, color: Color, style: TextStyle, modifier: Modifier = Modifier) {
+internal fun ListBlurText(text: String, color: Color, style: TextStyle, modifier: Modifier = Modifier, maxLines: Int = 1) {
     MochiBlurCrossfade(text, modifier, contentAlignment = Alignment.CenterEnd) {
-        ListText(it, color = color, style = style)
+        ListText(it, color = color, style = if (maxLines > 1) style.copy(textAlign = TextAlign.End) else style, maxLines = maxLines)
     }
 }

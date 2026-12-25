@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -68,6 +69,7 @@ import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.limitScaledFont
 import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.stringResource
@@ -103,6 +105,9 @@ public data class MochiCalendarColors(
     /** 星期栏、超出范围的日子 */
     val secondaryContent: Color,
 )
+
+/** 日期数字的最大字号，两位数在选中圆圈里仍留有边距 */
+private val MaxDayFont = 23.dp
 
 /** [MochiCalendar] 的默认尺寸和配色。 */
 public object MochiCalendarDefaults {
@@ -205,11 +210,19 @@ public fun MochiCalendar(
     val headerTitleStyle = remember(body) { body.copy(fontWeight = FontWeight.SemiBold) }
     // 62 份日期字形布局提升到日历顶层一次性测量，翻页与多页共享，避免挂载 186 次及每翻月 62 次重测
     val normalLayouts = remember(measurer, body, density) {
-        val style = body.copy(fontSize = body.fontSize * 1.1f, fontWeight = FontWeight.Normal, textAlign = TextAlign.Center)
+        val style = body.copy(
+            fontSize = body.fontSize * 1.1f,
+            fontWeight = FontWeight.Normal,
+            textAlign = TextAlign.Center,
+        ).limitScaledFont(MaxDayFont, density)
         Array(31) { measurer.measure(DayStrings[it], style) }
     }
     val boldLayouts = remember(measurer, body, density) {
-        val style = body.copy(fontSize = body.fontSize * 1.1f, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        val style = body.copy(
+            fontSize = body.fontSize * 1.1f,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+        ).limitScaledFont(MaxDayFont, density)
         Array(31) { measurer.measure(DayStrings[it], style) }
     }
 
@@ -230,7 +243,7 @@ public fun MochiCalendar(
 
     Column(modifier) {
         // 顶栏：年月（点了切滚筒） + 翻页箭头
-        Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
             val chevron = animateFloatAsState(if (wheels) 90f else 0f, MochiMotionTokens.Settle, label = "chevron")
             Row(
                 Modifier

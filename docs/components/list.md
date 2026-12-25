@@ -232,7 +232,7 @@ MochiListRow(
 
 Trailing slots render from left to right in the order `value` → `loading` → `trailing` → `checked` → `chevron`, sitting `16dp` (`RowPadding`) from the right card edge with at least `16dp` from main content and `8dp` between adjacent trailing items:
 
-- **Trailing content**: `value` sits on the title's line and is shortened when too long. Arrows, checks, loading indicators and custom controls are vertically centered in the row.
+- **Trailing content**: `value` sits on the title's line and is shortened when too long. When the system font scale is 1.3 or larger, the title and `value` can each use up to two lines. Arrows, checks, loading indicators and custom controls are vertically centered in the row.
 - **Colors**: change one list with `MochiListColors`, or change dividers and arrows everywhere with `listDivider` and `listChevron` in `LocalMochiControlPalette`.
 
 ### Slider rows and action rows
@@ -383,7 +383,7 @@ MochiListPickerRow(
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `title` | `String` | Required | Primary title, truncated to one line with ellipsis |
+| `title` | `String` | Required | Primary title, one line with ellipsis; up to two lines when the system font scale is 1.3 or larger |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the row |
 | `onClick` | `(() -> Unit)?` | `null` | Tap callback; when `null`, the row is non-clickable and shows no press highlight |
 | `subtitle` | `String?` | `null` | Secondary text below the title, up to two lines |

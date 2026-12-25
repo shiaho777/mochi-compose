@@ -70,6 +70,7 @@ import ui.feice.mochi.picker.WheelGeometry.applyTransform
 import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.limitScaledFont
 import ui.feice.mochi.utils.HalfPi
 import ui.feice.mochi.utils.rememberMochiHaptics
 
@@ -119,6 +120,9 @@ public object MochiWheelPickerDefaults {
     }
 }
 
+/** 字号最多占一格高度的比例，系统字号很大时相邻两项也不会叠在一起 */
+private const val MaxFontFraction = 0.72f
+
 /** 放在 [MochiWheelPickerGroup] 里的滚筒不画自己的胶囊，由组统一画一条 */
 private val LocalWheelGrouped = staticCompositionLocalOf { false }
 
@@ -153,8 +157,10 @@ public fun MochiWheelPicker(
     textStyle: TextStyle = MochiWheelPickerDefaults.textStyle(),
 ) {
     val grouped = LocalWheelGrouped.current
+    val density = LocalDensity.current
+    val fittedStyle = remember(textStyle, itemHeight, density) { textStyle.limitScaledFont(itemHeight * MaxFontFraction, density) }
     val wheel: @Composable (Modifier, Alignment.Horizontal) -> Unit = { m, a ->
-        WheelColumn(items, selectedIndex, onSelectedIndexChange, cyclic, visibleCount, itemHeight, a, disabled, colors, textStyle, m)
+        WheelColumn(items, selectedIndex, onSelectedIndexChange, cyclic, visibleCount, itemHeight, a, disabled, colors, fittedStyle, m)
     }
     val height = itemHeight * visibleCount
     Box(
