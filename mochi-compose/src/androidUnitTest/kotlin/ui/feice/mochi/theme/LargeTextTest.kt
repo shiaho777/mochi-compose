@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -17,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,5 +63,38 @@ class LargeTextTest {
             .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results)
         assertEquals(2, results.single().lineCount)
         assertFalse(results.single().isLineEllipsized(1))
+    }
+
+    @Test
+    fun rowThatFitsOnOneLineKeepsBothTextsWhole() {
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1.6f)) {
+                MochiTheme(systemBarAppearance = false) {
+                    MochiListRow("网络", Modifier.width(360.dp), value = "HONOR-1059", chevron = true, onClick = {})
+                }
+            }
+        }
+        for (text in listOf("网络", "HONOR-1059")) {
+            val results = mutableListOf<TextLayoutResult>()
+            rule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results)
+            assertEquals(text, 1, results.single().lineCount)
+            assertFalse(text, results.single().isLineEllipsized(0))
+        }
+    }
+
+    @Test
+    fun wrappedValueStaysInsideTheRow() {
+        val value = "一段很长很长的当前选项说明文字"
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1.6f)) {
+                MochiTheme(systemBarAppearance = false) {
+                    MochiListRow("网络", Modifier.width(300.dp).testTag("row"), value = value, chevron = true, onClick = {})
+                }
+            }
+        }
+        val row = rule.onNodeWithTag("row").fetchSemanticsNode().boundsInRoot
+        val text = rule.onNodeWithText(value, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("$text in $row", text.top >= row.top && text.bottom <= row.bottom)
     }
 }

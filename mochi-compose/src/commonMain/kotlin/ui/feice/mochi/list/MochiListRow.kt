@@ -67,6 +67,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -102,8 +103,11 @@ import ui.feice.mochi.theme.rememberCapBand
 /** 系统字号放大到这个倍数后，标题可以换行，避免只剩一两个字 */
 private const val LargeFontScale = 1.3f
 
-/** 标题能换行时，行尾文字最多占整行的比例 */
+/** 标题和行尾文字挤不下时，行尾文字至少能用到整行的比例 */
 private const val LargeFontValueWidth = 0.38f
+
+/** 标题排成两行所需的宽度，占单行宽度的比例；略大于一半，给断行留余量 */
+private const val TwoLineTitleWidth = 0.6f
 
 /**
  * 列表里的一行，放在 `MochiListSection` 里使用。可以显示图标、标题、说明和行尾的值或控件。
@@ -321,6 +325,16 @@ internal fun ListRowImpl(
     val disclosureFade = LocalListDisclosureFade.current
     val titleColor = (if (destructive) colors.destructive else colors.content).copy(alpha = alpha)
     val titleLines = if (density.fontScale >= LargeFontScale) 2 else 1
+    // 大字号下先让标题换行，标题两行也放不下时才收窄行尾文字
+    val titleReserve = if (titleLines > 1 && value != null && !inlineValue) {
+        val measurer = rememberTextMeasurer(cacheSize = 1)
+        val oneLine = remember(measurer, title, titleStyle, density) {
+            measurer.measure(title, titleStyle, softWrap = false, maxLines = 1, density = density).size.width
+        }
+        with(density) { (prefixWidth + leadWidth).roundToPx() } + (oneLine * TwoLineTitleWidth).roundToInt()
+    } else {
+        0
+    }
     Layout(
         modifier = modifier
             .layoutId(info)
@@ -506,8 +520,15 @@ internal fun ListRowImpl(
         for (i in 0 until tailCount) {
             val m = measurables[i + 1]
             val slot = m.layoutId as ListRowSlot
-            val limitValue = titleLines > 1 && slot == ListRowSlot.Value
-            val p = m.measure(if (limitValue) loose.copy(maxWidth = (width * LargeFontValueWidth).roundToInt()) else loose)
+            val p = if (titleReserve > 0 && slot == ListRowSlot.Value) {
+                // 值排在行尾最前面，后面的符号还没测量，按符号的常规宽度预留
+                val glyphs = (tailCount - 1) * (gap + end)
+                val room = width - start - end - MainToTailGap.roundToPx() - glyphs - titleReserve
+                val limit = maxOf(room, (width * LargeFontValueWidth).roundToInt()).coerceAtMost(width)
+                m.measure(loose.copy(maxWidth = limit))
+            } else {
+                m.measure(loose)
+            }
             if (extraTailPlaceables != null) {
                 extraTailPlaceables[i] = p
                 extraTailSlots!![i] = slot
@@ -552,7 +573,15 @@ internal fun ListRowImpl(
                     val y = when (slot) {
                         ListRowSlot.Value -> {
                             val valueBaseline = p[FirstBaseline]
-                            if (baseline != null && valueBaseline != AlignmentLine.Unspecified) baseline - valueBaseline else centered
+                            // 值比标题高（值两行、标题一行）时按基线对齐会超出底边，改为居中
+                            val alignable = titleReserve == 0 || p.height <= main.height
+                            if (alignable && baseline != null &&
+                                valueBaseline != AlignmentLine.Unspecified
+                            ) {
+                                baseline - valueBaseline
+                            } else {
+                                centered
+                            }
                         }
 
                         ListRowSlot.Indicator, ListRowSlot.Check, ListRowSlot.Chevron -> {
