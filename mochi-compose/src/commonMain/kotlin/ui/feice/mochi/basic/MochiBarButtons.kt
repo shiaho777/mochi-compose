@@ -54,6 +54,8 @@ import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.effect.glass.GlassFill
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.GlassSurface
+import ui.feice.mochi.effect.glass.engine.GlassTone
+import ui.feice.mochi.effect.glass.engine.contentColor
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlowState
 import ui.feice.mochi.effect.glass.glassGlowInput
 import ui.feice.mochi.effect.glass.rememberGlassFill
@@ -342,8 +344,9 @@ private fun GlassBarGroup(
     flex.unit = LocalDensity.current.density
     val barFlex = remember(flex) { BarFlex().apply { visual = flex } }
     val scope = rememberCoroutineScope()
+    val tone = remember { GlassTone() }
     CompositionLocalProvider(
-        LocalContentColor provides colors.content,
+        LocalContentColor provides tone.contentColor(colors.content),
         LocalBarGroup provides handle,
         LocalBarFlex provides barFlex,
         LocalMochiSingleLineButtonText provides true,
@@ -370,6 +373,7 @@ private fun GlassBarGroup(
                 scaleX = { flex.flexX },
                 scaleY = { flex.flexY },
                 alpha = { if (handle.hidden) 0f else 1f },
+                tone = tone,
             )
             Row(
                 Modifier

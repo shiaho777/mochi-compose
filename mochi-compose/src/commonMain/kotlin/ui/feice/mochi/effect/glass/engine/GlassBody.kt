@@ -128,7 +128,7 @@ internal class GlassMergeBuffer {
  * [hold] 给了就每帧读它（玻璃节点里的 px）：这块玻璃会扫过的整个范围，取样按它录一次，形状在里面变时不重录（见 [LiquidFrame]）。
  * [freezeBackdrop] 为 true 且配合 [hold] 时冻结背景取样和金字塔，动画全程零重建金字塔。
  * 没染色的玻璃给 [content] 的 [LocalContentColor] 是 [MochiGlassContent.label]；材质自适应翻到另一种明暗后跟着换（110ms 后 180ms 渐变，回来时直接切），
- * [LocalMochiGlassDark] 给出当前明暗。
+ * [LocalMochiGlassDark] 给出当前明暗。内容不放在 [content] 里时，用 [tone] 取得同样的明暗。
  *
  * [MochiGraphics.shaders] 开启时走 [liquidNode]。关闭时按平台能力保留模糊和面色矩阵，或使用纯色。
  */
@@ -154,6 +154,7 @@ internal fun GlassBody(
     freezeBackdrop: (() -> Boolean)? = null,
     fillMerge: ((GlassMergeBuffer) -> Boolean)? = null,
     darkAmount: (() -> Float)? = null,
+    tone: GlassTone? = null,
     contentAlignment: Alignment = Alignment.TopStart,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
@@ -526,7 +527,12 @@ internal fun GlassBody(
             out.recipeThick = recipeThickState.value?.invoke() ?: 1f
         }
     }
-    val onAdapt: (Boolean?) -> Unit = remember { { adapted = it } }
+    val onAdapt: (Boolean?) -> Unit = remember(tone) {
+        {
+            adapted = it
+            tone?.adapted = it
+        }
+    }
 
     // 网页版：没染色的玻璃上文字用 label 色（浅玻璃黑 86%、深玻璃白 94%）；仅自适应开启时创建 animateColorAsState
     val base = LocalContentColor.current
@@ -582,7 +588,7 @@ private class AdaptiveToneTracker(initialThemeDark: Boolean) {
 
 private const val AdaptRecipeMillis = 260
 private const val AdaptReturnContentMillis = 240
-private val AdaptContentEasing = CubicBezierEasing(0f, 0f, 0.58f, 1f)
+internal val AdaptContentEasing = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 
 private object Api31LegacyGlassFilter {
     private val cache = arrayOfNulls<GraphicsLayerScope.() -> Unit>(MochiGlassStyle.entries.size * 2)

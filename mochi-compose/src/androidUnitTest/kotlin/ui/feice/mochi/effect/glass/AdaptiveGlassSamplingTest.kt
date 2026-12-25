@@ -3,11 +3,13 @@
 
 package ui.feice.mochi.effect.glass
 
+import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,6 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import ui.feice.mochi.effect.glass.engine.FrameSignal
 import ui.feice.mochi.effect.glass.engine.WindowLumaCopy
+import ui.feice.mochi.effect.glass.engine.adaptedContentColor
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -48,5 +51,14 @@ class AdaptiveGlassSamplingTest {
         assertTrue(next.isActive)
         signal.notifyFrame()
         assertTrue(next.isCompleted)
+    }
+
+    @Test
+    fun contentBesideGlassFollowsTheAdaptedTone() {
+        val theme = Color(0xFF1B1B1F)
+        assertEquals(theme, adaptedContentColor(theme, theme, null))
+        assertEquals(MochiGlassContent.label(true), adaptedContentColor(theme, theme, true))
+        assertEquals(0.94f * 0.38f, adaptedContentColor(theme.copy(alpha = 0.38f), theme, true).alpha, 0.01f)
+        assertEquals(Color.Red, adaptedContentColor(Color.Red, theme, true))
     }
 }

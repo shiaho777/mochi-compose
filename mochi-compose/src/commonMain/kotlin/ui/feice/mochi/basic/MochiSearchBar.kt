@@ -55,6 +55,9 @@ import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.parts.mochiPointerInput
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.GlassSurface
+import ui.feice.mochi.effect.glass.MochiGlassContent
+import ui.feice.mochi.effect.glass.engine.GlassTone
+import ui.feice.mochi.effect.glass.engine.contentColor
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlow
 import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.shape.MochiCapsule
@@ -110,10 +113,12 @@ public fun MochiSearchBar(
     val showCancel by remember { derivedStateOf { focused || pState.value > 0.001f || cancelAlphaState.value > 0.001f } }
     // 搜索框常钉在滚动内容上面，底色不透明才不会透出后面的文字
     val fieldColor = MochiDefaults.solidFill(cs.onSurface.copy(alpha = 0.08f))
-    val hint = cs.onSurfaceVariant
+    val tone = remember { GlassTone() }
+    val hint = tone.adapted?.let { MochiGlassContent.secondary(it) } ?: cs.onSurfaceVariant
+    val textColor = tone.contentColor(cs.onSurface)
     val currentQuery by rememberUpdatedState(query)
     val currentOnSearch by rememberUpdatedState(onSearch)
-    val inputStyle = remember(ts.bodyLarge, cs.onSurface) { ts.bodyLarge.copy(color = cs.onSurface) }
+    val inputStyle = remember(ts.bodyLarge, textColor) { ts.bodyLarge.copy(color = textColor) }
     val cursorBrush = remember(cs.primary) { SolidColor(cs.primary) }
     val keyboardActions = remember { KeyboardActions(onSearch = { currentOnSearch(currentQuery) }) }
 
@@ -124,7 +129,7 @@ public fun MochiSearchBar(
     val bringer = rememberFieldBringer(focused)
     Row(modifier.fillMaxWidth().mochiFieldBringer(bringer), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f).height(height)) {
-            if (glass != null) GlassSurface(glass, null, glassGlow, Modifier.matchParentSize())
+            if (glass != null) GlassSurface(glass, null, glassGlow, Modifier.matchParentSize(), tone = tone)
             Row(
                 Modifier
                     .matchParentSize()

@@ -51,6 +51,8 @@ import ui.feice.mochi.basic.menu.rememberMochiEngine
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.GlassSurface
 import ui.feice.mochi.effect.glass.MochiGlassContent
+import ui.feice.mochi.effect.glass.engine.GlassTone
+import ui.feice.mochi.effect.glass.engine.contentColor
 import ui.feice.mochi.effect.glass.glassOn
 import ui.feice.mochi.effect.glass.overlayBackdropSource
 import ui.feice.mochi.effect.glow.mochiGlow
@@ -505,14 +507,15 @@ internal fun DropdownCore(
             .then(if (groupRowHeight != null) GroupMinHeightElement(groupRowHeight) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        if (buttonGlass != null) GlassSurface(buttonGlass, null, null, Modifier.matchParentSize())
+        val tone = remember { GlassTone() }
+        if (buttonGlass != null) GlassSurface(buttonGlass, null, null, Modifier.matchParentSize(), tone = tone)
         val resolvedButtonPad = if (buttonPadding === MochiDropdownDefaults.ButtonPadding) {
             DropdownElasticButtonPadding
         } else {
             Modifier.padding(buttonPadding)
         }
         CompositionLocalProvider(
-            LocalContentColor provides style.onButtonColor,
+            LocalContentColor provides if (buttonGlass != null) tone.contentColor(style.onButtonColor) else style.onButtonColor,
             LocalBarControlGlass provides null,
             LocalMochiButtonGroup provides null,
             LocalButtonGroupRowHeight provides null,

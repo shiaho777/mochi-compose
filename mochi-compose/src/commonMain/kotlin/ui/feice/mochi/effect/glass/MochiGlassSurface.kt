@@ -48,6 +48,7 @@ import ui.feice.mochi.effect.glass.engine.GlassBody
 import ui.feice.mochi.effect.glass.engine.GlassGlowState
 import ui.feice.mochi.effect.glass.engine.GlassMerge
 import ui.feice.mochi.effect.glass.engine.GlassMergeBuffer
+import ui.feice.mochi.effect.glass.engine.GlassTone
 import ui.feice.mochi.effect.glass.engine.glassAccentArgb
 import ui.feice.mochi.effect.glass.engine.outlineReach
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlow
@@ -428,6 +429,7 @@ internal fun GlassSurface(
     freezeBackdrop: (() -> Boolean)? = null,
     fillMerge: ((GlassMergeBuffer) -> Boolean)? = null,
     darkAmount: (() -> Float)? = null,
+    tone: GlassTone? = null,
     contentAlignment: Alignment = Alignment.Center,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
@@ -451,6 +453,7 @@ internal fun GlassSurface(
         freezeBackdrop = freezeBackdrop,
         fillMerge = fillMerge,
         darkAmount = darkAmount,
+        tone = tone,
         contentAlignment = contentAlignment,
         content = content,
     )

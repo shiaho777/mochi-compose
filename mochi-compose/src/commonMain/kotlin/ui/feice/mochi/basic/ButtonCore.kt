@@ -68,6 +68,8 @@ import ui.feice.mochi.effect.elastic.MochiFollowSpring
 import ui.feice.mochi.effect.glass.GlassFill
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.GlassSurface
+import ui.feice.mochi.effect.glass.engine.GlassTone
+import ui.feice.mochi.effect.glass.engine.contentColor
 import ui.feice.mochi.effect.glass.engine.glassFlexSpec
 import ui.feice.mochi.effect.glass.engine.glassFlexTarget
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlowState
@@ -375,6 +377,7 @@ internal fun ButtonCore(
         contentAlignment = Alignment.Center,
     ) {
         if (glass != null) {
+            val tone = remember { GlassTone() }
             GlassSurface(
                 glass,
                 cornerRadius,
@@ -385,10 +388,11 @@ internal fun ButtonCore(
                 },
                 scaleX = { visual.flexX },
                 scaleY = { visual.flexY },
+                tone = tone,
             )
             Box(Modifier.pressTransformLayer(visual), contentAlignment = Alignment.Center) {
                 CompositionLocalProvider(
-                    LocalContentColor provides contentColor,
+                    LocalContentColor provides tone.contentColor(contentColor),
                     LocalBarControlGlass provides null,
                     content = content,
                 )
